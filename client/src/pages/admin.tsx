@@ -651,12 +651,15 @@ export default function AdminPage() {
                       </td>
                       <td className="p-4">
                         <div className="flex items-center gap-2">
-                          <Dialog>
+                          <Dialog 
+                            open={editingProduct?.id === product.id} 
+                            onOpenChange={(open) => !open && setEditingProduct(null)}
+                          >
                             <DialogTrigger asChild>
                               <Button 
                                 variant="ghost" 
                                 size="icon"
-                                onClick={() => setEditingProduct(product)}
+                                onClick={() => setEditingProduct({...product})}
                                 data-testid={`button-edit-${product.id}`}
                               >
                                 <Pencil className="h-4 w-4" />
@@ -666,7 +669,7 @@ export default function AdminPage() {
                               <DialogHeader>
                                 <DialogTitle>{t.admin.editProduct}</DialogTitle>
                               </DialogHeader>
-                              {editingProduct && (
+                              {editingProduct?.id === product.id && (
                                 <ProductForm
                                   data={editingProduct}
                                   onChange={handleEditFormChange}
