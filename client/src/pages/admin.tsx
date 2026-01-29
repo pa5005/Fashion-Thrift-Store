@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
@@ -210,6 +213,7 @@ export default function AdminPage() {
   }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [brandOpen, setBrandOpen] = useState(false);
 
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -274,17 +278,53 @@ export default function AdminPage() {
 
       <div className="space-y-2">
         <Label>{language === "ar" ? "البراند" : "Brand"}</Label>
-        <Select value={data.brand || "none"} onValueChange={v => onChange("brand", v === "none" ? "" : v)}>
-          <SelectTrigger data-testid="select-brand">
-            <SelectValue placeholder={language === "ar" ? "اختر البراند" : "Select brand"} />
-          </SelectTrigger>
-          <SelectContent className="max-h-[300px]">
-            <SelectItem value="none">{language === "ar" ? "بدون براند" : "No brand"}</SelectItem>
-            {brands.map(brand => (
-              <SelectItem key={brand} value={brand}>{brand}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Popover open={brandOpen} onOpenChange={setBrandOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={brandOpen}
+              className="w-full justify-between font-normal"
+              data-testid="select-brand"
+            >
+              {data.brand || (language === "ar" ? "اختر البراند..." : "Select brand...")}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-full p-0" align="start">
+            <Command>
+              <CommandInput placeholder={language === "ar" ? "ابحث عن البراند..." : "Search brand..."} />
+              <CommandList className="max-h-[200px]">
+                <CommandEmpty>{language === "ar" ? "لا يوجد براند بهذا الاسم" : "No brand found"}</CommandEmpty>
+                <CommandGroup>
+                  <CommandItem
+                    value=""
+                    onSelect={() => {
+                      onChange("brand", "");
+                      setBrandOpen(false);
+                    }}
+                  >
+                    <Check className={cn("mr-2 h-4 w-4", !data.brand ? "opacity-100" : "opacity-0")} />
+                    {language === "ar" ? "بدون براند" : "No brand"}
+                  </CommandItem>
+                  {brands.map((brand) => (
+                    <CommandItem
+                      key={brand}
+                      value={brand}
+                      onSelect={() => {
+                        onChange("brand", brand);
+                        setBrandOpen(false);
+                      }}
+                    >
+                      <Check className={cn("mr-2 h-4 w-4", data.brand === brand ? "opacity-100" : "opacity-0")} />
+                      {brand}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
