@@ -33,7 +33,7 @@ export default function Home() {
     queryKey: ["/api/products"],
   });
 
-  const featuredProducts = products.slice(0, 8);
+  const featuredProducts = products.filter(p => p.price > 0 && p.category !== "free").slice(0, 8);
 
   const searchResults = useMemo(() => {
     if (!searchQuery.trim() || searchQuery.length < 2) return [];
