@@ -5,6 +5,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import multer, { FileFilterCallback } from "multer";
 import { randomUUID } from "crypto";
 import { Resend } from "resend";
+import type { Order, OrderStatus, OrderItem } from "@shared/schema";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -13,6 +14,15 @@ const verificationCodes = new Map<string, { code: string; expires: number; order
 
 // Store free product codes (admin generates these for customers)
 const freeCodes = new Map<string, { code: string; createdAt: number; used: boolean }>();
+
+// Store orders (in production, use database)
+const orders = new Map<string, Order>();
+let orderCounter = 1000;
+
+function generateOrderNumber(): string {
+  orderCounter++;
+  return `BL${orderCounter}`;
+}
 
 function generateFreeCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -174,9 +184,32 @@ export async function registerRoutes(
       // Code is valid - complete the order
       verificationCodes.delete(email);
       
-      // Here you would save the order to the database
-      // For now, just return success
-      res.json({ success: true, message: "Order confirmed", orderData: stored.orderData });
+      // Save order to storage
+      const orderId = randomUUID();
+      const orderNumber = generateOrderNumber();
+      const orderData = stored.orderData;
+      
+      const newOrder: Order = {
+        id: orderId,
+        orderNumber,
+        customerName: orderData.name,
+        customerEmail: email,
+        customerPhone: orderData.phone,
+        city: orderData.city,
+        address: orderData.address,
+        notes: orderData.notes,
+        items: orderData.items as OrderItem[],
+        subtotal: orderData.total - orderData.shippingCost,
+        shippingCost: orderData.shippingCost,
+        total: orderData.total,
+        status: "confirmed",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      
+      orders.set(orderId, newOrder);
+      
+      res.json({ success: true, message: "Order confirmed", orderData: stored.orderData, orderNumber });
     } catch (error) {
       console.error("Error verifying code:", error);
       res.status(500).json({ error: "Failed to verify code" });
@@ -386,6 +419,145 @@ export async function registerRoutes(
     } else {
       res.status(404).json({ error: "Code not found" });
     }
+  });
+
+  // Admin: Get all orders
+  app.get("/api/admin/orders", requireAdmin, (req, res) => {
+    const allOrders = Array.from(orders.values()).sort((a, b) => b.createdAt - a.createdAt);
+    res.json(allOrders);
+  });
+
+  // Admin: Get order by ID
+  app.get("/api/admin/orders/:id", requireAdmin, (req, res) => {
+    const order = orders.get(req.params.id);
+    if (order) {
+      res.json(order);
+    } else {
+      res.status(404).json({ error: "Order not found" });
+    }
+  });
+
+  // Admin: Update order status
+  app.patch("/api/admin/orders/:id/status", requireAdmin, (req, res) => {
+    const { status } = req.body;
+    const validStatuses: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
+    
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
+    
+    const order = orders.get(req.params.id);
+    if (order) {
+      order.status = status;
+      order.updatedAt = Date.now();
+      orders.set(req.params.id, order);
+      res.json(order);
+    } else {
+      res.status(404).json({ error: "Order not found" });
+    }
+  });
+
+  // Admin: Delete order
+  app.delete("/api/admin/orders/:id", requireAdmin, (req, res) => {
+    if (orders.has(req.params.id)) {
+      orders.delete(req.params.id);
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ error: "Order not found" });
+    }
+  });
+
+  // Admin: Get sales statistics
+  app.get("/api/admin/sales/stats", requireAdmin, (req, res) => {
+    const allOrders = Array.from(orders.values());
+    const now = Date.now();
+    const todayStart = new Date().setHours(0, 0, 0, 0);
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
+    
+    const completedStatuses: OrderStatus[] = ["confirmed", "processing", "shipped", "delivered"];
+    const completedOrders = allOrders.filter(o => completedStatuses.includes(o.status));
+    
+    const todayOrders = completedOrders.filter(o => o.createdAt >= todayStart);
+    const weekOrders = completedOrders.filter(o => o.createdAt >= weekAgo);
+    const monthOrders = completedOrders.filter(o => o.createdAt >= monthAgo);
+    
+    const totalRevenue = completedOrders.reduce((sum, o) => sum + o.total, 0);
+    const todayRevenue = todayOrders.reduce((sum, o) => sum + o.total, 0);
+    const weekRevenue = weekOrders.reduce((sum, o) => sum + o.total, 0);
+    const monthRevenue = monthOrders.reduce((sum, o) => sum + o.total, 0);
+    
+    // Count by status
+    const statusCounts = {
+      pending: allOrders.filter(o => o.status === "pending").length,
+      confirmed: allOrders.filter(o => o.status === "confirmed").length,
+      processing: allOrders.filter(o => o.status === "processing").length,
+      shipped: allOrders.filter(o => o.status === "shipped").length,
+      delivered: allOrders.filter(o => o.status === "delivered").length,
+      cancelled: allOrders.filter(o => o.status === "cancelled").length,
+    };
+    
+    // Daily sales for last 7 days
+    const dailySales: { date: string; orders: number; revenue: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const dayStart = new Date();
+      dayStart.setDate(dayStart.getDate() - i);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(dayStart);
+      dayEnd.setDate(dayEnd.getDate() + 1);
+      
+      const dayOrders = completedOrders.filter(o => 
+        o.createdAt >= dayStart.getTime() && o.createdAt < dayEnd.getTime()
+      );
+      
+      dailySales.push({
+        date: dayStart.toISOString().split('T')[0],
+        orders: dayOrders.length,
+        revenue: dayOrders.reduce((sum, o) => sum + o.total, 0),
+      });
+    }
+    
+    // Top selling products
+    const productSales = new Map<string, { name: string; nameAr: string; count: number; revenue: number }>();
+    completedOrders.forEach(order => {
+      order.items.forEach(item => {
+        const existing = productSales.get(item.id) || { name: item.name, nameAr: item.nameAr, count: 0, revenue: 0 };
+        existing.count++;
+        existing.revenue += item.price;
+        productSales.set(item.id, existing);
+      });
+    });
+    const topProducts = Array.from(productSales.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+    
+    // Top cities
+    const cityCounts = new Map<string, number>();
+    completedOrders.forEach(order => {
+      cityCounts.set(order.city, (cityCounts.get(order.city) || 0) + 1);
+    });
+    const topCities = Array.from(cityCounts.entries())
+      .map(([city, count]) => ({ city, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+    
+    res.json({
+      totalOrders: allOrders.length,
+      completedOrders: completedOrders.length,
+      cancelledOrders: statusCounts.cancelled,
+      totalRevenue,
+      todayRevenue,
+      weekRevenue,
+      monthRevenue,
+      todayOrdersCount: todayOrders.length,
+      weekOrdersCount: weekOrders.length,
+      monthOrdersCount: monthOrders.length,
+      averageOrderValue: completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0,
+      statusCounts,
+      dailySales,
+      topProducts,
+      topCities,
+    });
   });
 
   return httpServer;

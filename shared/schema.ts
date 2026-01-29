@@ -79,3 +79,31 @@ export const insertProductSchema = z.object({
   inStock: z.boolean(),
   condition: z.enum(["excellent", "good", "fair"]),
 });
+
+// Order types
+export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
+
+export interface OrderItem {
+  id: string;
+  name: string;
+  nameAr: string;
+  price: number;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  city: string;
+  address: string;
+  notes?: string;
+  items: OrderItem[];
+  subtotal: number;
+  shippingCost: number;
+  total: number;
+  status: OrderStatus;
+  createdAt: number;
+  updatedAt: number;
+}
