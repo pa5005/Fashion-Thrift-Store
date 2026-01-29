@@ -334,6 +334,25 @@ export async function registerRoutes(
     res.json({ code, createdAt: Date.now(), used: false });
   });
 
+  // Admin: Generate batch of free codes (50 at once)
+  app.post("/api/admin/free-codes/batch", requireAdmin, (req, res) => {
+    const count = req.body.count || 50;
+    const newCodes = [];
+    
+    for (let i = 0; i < count; i++) {
+      let code = generateFreeCode();
+      // Ensure unique code
+      while (freeCodes.has(code)) {
+        code = generateFreeCode();
+      }
+      const codeData = { code, createdAt: Date.now(), used: false };
+      freeCodes.set(code, codeData);
+      newCodes.push(codeData);
+    }
+    
+    res.json({ count: newCodes.length, codes: newCodes });
+  });
+
   // Admin: List all free codes
   app.get("/api/admin/free-codes", requireAdmin, (req, res) => {
     const codes = Array.from(freeCodes.values()).sort((a, b) => b.createdAt - a.createdAt);

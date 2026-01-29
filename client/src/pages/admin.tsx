@@ -82,7 +82,13 @@ const defaultProduct: Omit<InsertProduct, "id"> = {
   inStock: true,
 };
 
-type ActiveSection = "dashboard" | "products" | "settings";
+type ActiveSection = "dashboard" | "products" | "freeCodes" | "settings";
+
+interface FreeCode {
+  code: string;
+  createdAt: number;
+  used: boolean;
+}
 
 export default function AdminPage() {
   const { t, language, isRTL } = useLanguage();
@@ -196,8 +202,48 @@ export default function AdminPage() {
   const sidebarItems = [
     { id: "dashboard" as const, icon: LayoutDashboard, label: language === "ar" ? "الرئيسية" : "Dashboard" },
     { id: "products" as const, icon: Package, label: t.admin.products },
+    { id: "freeCodes" as const, icon: Gift, label: language === "ar" ? "أكواد المجاني" : "Free Codes" },
     { id: "settings" as const, icon: Settings, label: language === "ar" ? "الإعدادات" : "Settings" },
   ];
+
+  // Free codes queries and mutations
+  const { data: freeCodes = [], isLoading: isLoadingCodes, refetch: refetchCodes } = useQuery<FreeCode[]>({
+    queryKey: ["/api/admin/free-codes"],
+    enabled: activeSection === "freeCodes",
+  });
+
+  const generateCodesMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/admin/free-codes/batch", { count: 50 });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      refetchCodes();
+      toast({ 
+        title: language === "ar" ? "تم توليد الأكواد" : "Codes generated",
+        description: language === "ar" ? `تم توليد ${data.count} كود جديد` : `${data.count} new codes generated`
+      });
+    },
+    onError: () => {
+      toast({ title: t.common.error, variant: "destructive" });
+    },
+  });
+
+  const deleteCodeMutation = useMutation({
+    mutationFn: async (code: string) => {
+      await apiRequest("DELETE", `/api/admin/free-codes/${code}`);
+    },
+    onSuccess: () => {
+      refetchCodes();
+      toast({ title: language === "ar" ? "تم حذف الكود" : "Code deleted" });
+    },
+    onError: () => {
+      toast({ title: t.common.error, variant: "destructive" });
+    },
+  });
+
+  const unusedCodesCount = freeCodes.filter(c => !c.used).length;
+  const usedCodesCount = freeCodes.filter(c => c.used).length;
 
   const ProductForm = ({ 
     data, 
@@ -1026,6 +1072,173 @@ export default function AdminPage() {
         <main className="p-4 md:p-6">
           {activeSection === "dashboard" && <DashboardContent />}
           {activeSection === "products" && <ProductsContent />}
+          {activeSection === "freeCodes" && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold">
+                    {language === "ar" ? "أكواد المنتجات المجانية" : "Free Product Codes"}
+                  </h2>
+                  <p className="text-muted-foreground">
+                    {language === "ar" 
+                      ? "قم بتوليد أكواد للزبائن للحصول على المنتجات المجانية"
+                      : "Generate codes for customers to get free products"
+                    }
+                  </p>
+                </div>
+                <Button
+                  onClick={() => generateCodesMutation.mutate()}
+                  disabled={generateCodesMutation.isPending}
+                  className="gap-2"
+                  data-testid="button-generate-codes"
+                >
+                  {generateCodesMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Plus className="w-4 h-4" />
+                  )}
+                  {language === "ar" ? "توليد 50 كود جديد" : "Generate 50 New Codes"}
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-primary/10">
+                        <Gift className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">
+                          {language === "ar" ? "إجمالي الأكواد" : "Total Codes"}
+                        </p>
+                        <p className="text-2xl font-bold">{freeCodes.length}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-green-500/10">
+                        <Check className="w-5 h-5 text-green-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">
+                          {language === "ar" ? "أكواد متاحة" : "Available Codes"}
+                        </p>
+                        <p className="text-2xl font-bold text-green-600">{unusedCodesCount}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-orange-500/10">
+                        <X className="w-5 h-5 text-orange-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">
+                          {language === "ar" ? "أكواد مستخدمة" : "Used Codes"}
+                        </p>
+                        <p className="text-2xl font-bold text-orange-600">{usedCodesCount}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    {language === "ar" ? "قائمة الأكواد" : "Codes List"}
+                  </CardTitle>
+                  <CardDescription>
+                    {language === "ar" 
+                      ? "كل كود يمكن استخدامه مرة واحدة فقط للحصول على منتج مجاني"
+                      : "Each code can only be used once to get a free product"
+                    }
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {isLoadingCodes ? (
+                    <div className="space-y-2">
+                      {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-12 w-full" />)}
+                    </div>
+                  ) : freeCodes.length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Gift className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>{language === "ar" ? "لا توجد أكواد" : "No codes yet"}</p>
+                      <p className="text-sm">
+                        {language === "ar" 
+                          ? "اضغط على زر توليد الأكواد لإنشاء أكواد جديدة"
+                          : "Click generate codes button to create new codes"
+                        }
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-start p-3 font-medium">
+                              {language === "ar" ? "الكود" : "Code"}
+                            </th>
+                            <th className="text-start p-3 font-medium">
+                              {language === "ar" ? "الحالة" : "Status"}
+                            </th>
+                            <th className="text-start p-3 font-medium">
+                              {language === "ar" ? "تاريخ الإنشاء" : "Created"}
+                            </th>
+                            <th className="text-start p-3 font-medium">
+                              {language === "ar" ? "إجراءات" : "Actions"}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {freeCodes.map((code) => (
+                            <tr key={code.code} className="border-b hover:bg-muted/50">
+                              <td className="p-3">
+                                <code className="bg-muted px-2 py-1 rounded font-mono text-sm">
+                                  {code.code}
+                                </code>
+                              </td>
+                              <td className="p-3">
+                                {code.used ? (
+                                  <Badge variant="secondary" className="bg-orange-500/10 text-orange-600 border-orange-500/20">
+                                    {language === "ar" ? "مستخدم" : "Used"}
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="secondary" className="bg-green-500/10 text-green-600 border-green-500/20">
+                                    {language === "ar" ? "متاح" : "Available"}
+                                  </Badge>
+                                )}
+                              </td>
+                              <td className="p-3 text-sm text-muted-foreground">
+                                {new Date(code.createdAt).toLocaleDateString(language === "ar" ? "ar-JO" : "en-US")}
+                              </td>
+                              <td className="p-3">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => deleteCodeMutation.mutate(code.code)}
+                                  disabled={deleteCodeMutation.isPending}
+                                  data-testid={`button-delete-code-${code.code}`}
+                                >
+                                  <Trash2 className="w-4 h-4 text-destructive" />
+                                </Button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
           {activeSection === "settings" && <SettingsContent />}
         </main>
       </div>
