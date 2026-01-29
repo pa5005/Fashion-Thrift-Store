@@ -187,13 +187,13 @@ export default function CheckoutPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2 max-h-48 overflow-y-auto">
-                  {items.map(({ product, quantity }) => (
+                  {items.map(({ product }) => (
                     <div key={product.id} className="flex items-center justify-between text-sm">
                       <span className="truncate flex-1">
-                        {language === "ar" ? product.nameAr : product.name} x{quantity}
+                        {language === "ar" ? product.nameAr : product.name}
                       </span>
                       <span className="font-medium ms-2">
-                        {product.price * quantity} {t.common.currency}
+                        {product.price} {t.common.currency}
                       </span>
                     </div>
                   ))}
