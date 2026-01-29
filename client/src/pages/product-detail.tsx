@@ -1,10 +1,10 @@
-import { Link, useParams } from "wouter";
+import { Link, useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, Zap } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
@@ -22,6 +22,7 @@ export default function ProductDetail() {
   const { t, language, isRTL } = useLanguage();
   const { addToCart } = useCart();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
   
   const { data: products = [], isLoading } = useQuery<Product[]>({
@@ -204,10 +205,24 @@ export default function ProductDetail() {
               </CardContent>
             </Card>
 
-            <div className="flex flex-col sm:flex-row gap-3 mb-6">
+            <div className="flex flex-col gap-3 mb-6">
               <Button 
                 size="lg" 
-                className="flex-1 gap-2"
+                className="w-full gap-2"
+                disabled={!product.inStock}
+                onClick={() => {
+                  addToCart(product);
+                  navigate("/checkout");
+                }}
+                data-testid="button-buy-now"
+              >
+                <Zap className="w-5 h-5" />
+                {language === "ar" ? "اشتري الآن" : "Buy Now"}
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="w-full gap-2"
                 disabled={!product.inStock}
                 onClick={() => {
                   addToCart(product);
