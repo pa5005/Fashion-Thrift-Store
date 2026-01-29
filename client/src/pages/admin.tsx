@@ -22,10 +22,11 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
 import { 
   Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
-  LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2, Download
+  LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2, Download,
+  ShoppingCart, TrendingUp, Clock, Truck, CheckCircle2, XCircle, Eye, BarChart3, DollarSign, MapPin, Calendar
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Product, InsertProduct, SubCategory } from "@shared/schema";
+import type { Product, InsertProduct, SubCategory, Order, OrderStatus } from "@shared/schema";
 
 const subCategoriesByCategory = {
   men: ["pants", "tshirts", "shirts", "jackets"],
@@ -82,7 +83,7 @@ const defaultProduct: Omit<InsertProduct, "id"> = {
   inStock: true,
 };
 
-type ActiveSection = "dashboard" | "products" | "freeCodes" | "settings";
+type ActiveSection = "dashboard" | "orders" | "sales" | "products" | "freeCodes" | "settings";
 
 interface FreeCode {
   code: string;
@@ -201,6 +202,8 @@ export default function AdminPage() {
 
   const sidebarItems = [
     { id: "dashboard" as const, icon: LayoutDashboard, label: language === "ar" ? "الرئيسية" : "Dashboard" },
+    { id: "orders" as const, icon: ShoppingCart, label: language === "ar" ? "الطلبات" : "Orders" },
+    { id: "sales" as const, icon: TrendingUp, label: language === "ar" ? "المبيعات" : "Sales" },
     { id: "products" as const, icon: Package, label: t.admin.products },
     { id: "freeCodes" as const, icon: Gift, label: language === "ar" ? "أكواد المجاني" : "Free Codes" },
     { id: "settings" as const, icon: Settings, label: language === "ar" ? "الإعدادات" : "Settings" },
@@ -236,6 +239,60 @@ export default function AdminPage() {
     onSuccess: () => {
       refetchCodes();
       toast({ title: language === "ar" ? "تم حذف الكود" : "Code deleted" });
+    },
+    onError: () => {
+      toast({ title: t.common.error, variant: "destructive" });
+    },
+  });
+
+  // Orders queries and mutations
+  const { data: ordersList = [], isLoading: isLoadingOrders, refetch: refetchOrders } = useQuery<Order[]>({
+    queryKey: ["/api/admin/orders"],
+    enabled: activeSection === "orders",
+  });
+
+  const { data: salesStats, isLoading: isLoadingSales } = useQuery<{
+    totalOrders: number;
+    completedOrders: number;
+    cancelledOrders: number;
+    totalRevenue: number;
+    todayRevenue: number;
+    weekRevenue: number;
+    monthRevenue: number;
+    todayOrdersCount: number;
+    weekOrdersCount: number;
+    monthOrdersCount: number;
+    averageOrderValue: number;
+    statusCounts: Record<string, number>;
+    dailySales: { date: string; orders: number; revenue: number }[];
+    topProducts: { name: string; nameAr: string; count: number; revenue: number }[];
+    topCities: { city: string; count: number }[];
+  }>({
+    queryKey: ["/api/admin/sales/stats"],
+    enabled: activeSection === "sales" || activeSection === "dashboard",
+  });
+
+  const updateOrderStatusMutation = useMutation({
+    mutationFn: async ({ orderId, status }: { orderId: string; status: OrderStatus }) => {
+      const res = await apiRequest("PATCH", `/api/admin/orders/${orderId}/status`, { status });
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchOrders();
+      toast({ title: language === "ar" ? "تم تحديث الحالة" : "Status updated" });
+    },
+    onError: () => {
+      toast({ title: t.common.error, variant: "destructive" });
+    },
+  });
+
+  const deleteOrderMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      await apiRequest("DELETE", `/api/admin/orders/${orderId}`);
+    },
+    onSuccess: () => {
+      refetchOrders();
+      toast({ title: language === "ar" ? "تم حذف الطلب" : "Order deleted" });
     },
     onError: () => {
       toast({ title: t.common.error, variant: "destructive" });
@@ -752,6 +809,820 @@ export default function AdminPage() {
     </div>
   );
 
+  const getStatusColor = (status: OrderStatus) => {
+    switch (status) {
+      case "pending": return "bg-yellow-500/10 text-yellow-600 border-yellow-500/20";
+      case "confirmed": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
+      case "processing": return "bg-orange-500/10 text-orange-600 border-orange-500/20";
+      case "shipped": return "bg-purple-500/10 text-purple-600 border-purple-500/20";
+      case "delivered": return "bg-green-500/10 text-green-600 border-green-500/20";
+      case "cancelled": return "bg-red-500/10 text-red-600 border-red-500/20";
+      default: return "bg-muted text-muted-foreground";
+    }
+  };
+
+  const getStatusLabel = (status: OrderStatus) => {
+    const labels: Record<OrderStatus, { ar: string; en: string }> = {
+      pending: { ar: "قيد الانتظار", en: "Pending" },
+      confirmed: { ar: "مؤكد", en: "Confirmed" },
+      processing: { ar: "قيد التجهيز", en: "Processing" },
+      shipped: { ar: "تم الشحن", en: "Shipped" },
+      delivered: { ar: "تم التوصيل", en: "Delivered" },
+      cancelled: { ar: "ملغي", en: "Cancelled" },
+    };
+    return language === "ar" ? labels[status].ar : labels[status].en;
+  };
+
+  const getStatusIcon = (status: OrderStatus) => {
+    switch (status) {
+      case "pending": return Clock;
+      case "confirmed": return CheckCircle2;
+      case "processing": return Package;
+      case "shipped": return Truck;
+      case "delivered": return CheckCircle2;
+      case "cancelled": return XCircle;
+      default: return Clock;
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return `${amount.toLocaleString(language === "ar" ? "ar-EG" : "en-US")} ${t.common.currency}`;
+  };
+
+  const formatDate = (timestamp: number) => {
+    return new Date(timestamp).toLocaleDateString(language === "ar" ? "ar-EG" : "en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const OrdersContent = () => {
+    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    const [statusFilter, setStatusFilter] = useState<string>("all");
+
+    const statusCounts = {
+      total: ordersList.length,
+      pending: ordersList.filter(o => o.status === "pending").length,
+      confirmed: ordersList.filter(o => o.status === "confirmed").length,
+      processing: ordersList.filter(o => o.status === "processing").length,
+      shipped: ordersList.filter(o => o.status === "shipped").length,
+      delivered: ordersList.filter(o => o.status === "delivered").length,
+      cancelled: ordersList.filter(o => o.status === "cancelled").length,
+    };
+
+    const filteredOrders = statusFilter === "all" 
+      ? ordersList 
+      : ordersList.filter(o => o.status === statusFilter);
+
+    const statuses: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold">
+              {language === "ar" ? "إدارة الطلبات" : "Orders Management"}
+            </h2>
+            <p className="text-muted-foreground">
+              {language === "ar" 
+                ? "عرض وإدارة جميع الطلبات"
+                : "View and manage all orders"
+              }
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[180px]" data-testid="select-order-filter">
+                <SelectValue placeholder={language === "ar" ? "تصفية حسب الحالة" : "Filter by status"} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{language === "ar" ? "جميع الطلبات" : "All Orders"}</SelectItem>
+                {statuses.map(status => (
+                  <SelectItem key={status} value={status}>{getStatusLabel(status)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <Card className="border-card-border hover-elevate cursor-pointer" onClick={() => setStatusFilter("all")}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-primary/10">
+                  <ShoppingCart className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {language === "ar" ? "إجمالي" : "Total"}
+                  </p>
+                  <p className="text-xl font-bold">{statusCounts.total}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-card-border hover-elevate cursor-pointer" onClick={() => setStatusFilter("pending")}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-yellow-500/10">
+                  <Clock className="w-5 h-5 text-yellow-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {language === "ar" ? "انتظار" : "Pending"}
+                  </p>
+                  <p className="text-xl font-bold text-yellow-600">{statusCounts.pending}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-card-border hover-elevate cursor-pointer" onClick={() => setStatusFilter("processing")}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-orange-500/10">
+                  <Package className="w-5 h-5 text-orange-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {language === "ar" ? "تجهيز" : "Processing"}
+                  </p>
+                  <p className="text-xl font-bold text-orange-600">{statusCounts.processing + statusCounts.confirmed}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-card-border hover-elevate cursor-pointer" onClick={() => setStatusFilter("shipped")}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-purple-500/10">
+                  <Truck className="w-5 h-5 text-purple-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {language === "ar" ? "شحن" : "Shipped"}
+                  </p>
+                  <p className="text-xl font-bold text-purple-600">{statusCounts.shipped}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-card-border hover-elevate cursor-pointer" onClick={() => setStatusFilter("delivered")}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-green-500/10">
+                  <CheckCircle2 className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {language === "ar" ? "مكتمل" : "Delivered"}
+                  </p>
+                  <p className="text-xl font-bold text-green-600">{statusCounts.delivered}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-card-border hover-elevate cursor-pointer" onClick={() => setStatusFilter("cancelled")}>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-red-500/10">
+                  <XCircle className="w-5 h-5 text-red-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {language === "ar" ? "ملغي" : "Cancelled"}
+                  </p>
+                  <p className="text-xl font-bold text-red-600">{statusCounts.cancelled}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="border-card-border">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5" />
+              {language === "ar" ? "قائمة الطلبات" : "Orders List"}
+            </CardTitle>
+            <CardDescription>
+              {statusFilter === "all" 
+                ? (language === "ar" ? "جميع الطلبات" : "All orders")
+                : getStatusLabel(statusFilter as OrderStatus)
+              } ({filteredOrders.length})
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoadingOrders ? (
+              <div className="space-y-2">
+                {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-16 w-full" />)}
+              </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                <ShoppingCart className="w-16 h-16 mx-auto mb-4 opacity-30" />
+                <p className="text-lg font-medium">
+                  {language === "ar" ? "لا توجد طلبات" : "No orders found"}
+                </p>
+                <p className="text-sm">
+                  {language === "ar" 
+                    ? "سيظهر هنا الطلبات عند وصولها"
+                    : "Orders will appear here when they arrive"
+                  }
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b bg-muted/50">
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "رقم الطلب" : "Order #"}</th>
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "العميل" : "Customer"}</th>
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "المنتجات" : "Items"}</th>
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "المجموع" : "Total"}</th>
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "المدينة" : "City"}</th>
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "الحالة" : "Status"}</th>
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "التاريخ" : "Date"}</th>
+                      <th className="text-start p-3 font-medium">{language === "ar" ? "إجراءات" : "Actions"}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredOrders.map((order) => {
+                      const StatusIcon = getStatusIcon(order.status);
+                      return (
+                        <tr key={order.id} className="border-b hover:bg-muted/30" data-testid={`row-order-${order.id}`}>
+                          <td className="p-3">
+                            <code className="bg-muted px-2 py-1 rounded font-mono text-sm font-bold">
+                              {order.orderNumber}
+                            </code>
+                          </td>
+                          <td className="p-3">
+                            <div>
+                              <p className="font-medium">{order.customerName}</p>
+                              <p className="text-sm text-muted-foreground">{order.customerPhone}</p>
+                            </div>
+                          </td>
+                          <td className="p-3">
+                            <Badge variant="secondary">{order.items.length} {language === "ar" ? "منتج" : "items"}</Badge>
+                          </td>
+                          <td className="p-3 font-semibold">{formatCurrency(order.total)}</td>
+                          <td className="p-3">
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-muted-foreground" />
+                              <span className="text-sm">{order.city}</span>
+                            </div>
+                          </td>
+                          <td className="p-3">
+                            <Badge variant="secondary" className={cn("gap-1", getStatusColor(order.status))}>
+                              <StatusIcon className="w-3 h-3" />
+                              {getStatusLabel(order.status)}
+                            </Badge>
+                          </td>
+                          <td className="p-3 text-sm text-muted-foreground">
+                            {formatDate(order.createdAt)}
+                          </td>
+                          <td className="p-3">
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setSelectedOrder(order)}
+                                data-testid={`button-view-order-${order.id}`}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                              <Select
+                                value={order.status}
+                                onValueChange={(value) => updateOrderStatusMutation.mutate({ orderId: order.id, status: value as OrderStatus })}
+                              >
+                                <SelectTrigger className="w-[130px] h-8 text-xs" data-testid={`select-status-${order.id}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {statuses.map(status => (
+                                    <SelectItem key={status} value={status}>{getStatusLabel(status)}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-destructive hover:text-destructive"
+                                    data-testid={`button-delete-order-${order.id}`}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                  <DialogHeader>
+                                    <DialogTitle>{language === "ar" ? "حذف الطلب" : "Delete Order"}</DialogTitle>
+                                  </DialogHeader>
+                                  <p className="py-4">
+                                    {language === "ar" 
+                                      ? `هل أنت متأكد من حذف الطلب ${order.orderNumber}؟`
+                                      : `Are you sure you want to delete order ${order.orderNumber}?`
+                                    }
+                                  </p>
+                                  <DialogFooter className="gap-2">
+                                    <DialogClose asChild>
+                                      <Button variant="outline">{t.common.cancel}</Button>
+                                    </DialogClose>
+                                    <DialogClose asChild>
+                                      <Button 
+                                        variant="destructive"
+                                        onClick={() => deleteOrderMutation.mutate(order.id)}
+                                        data-testid={`button-confirm-delete-order-${order.id}`}
+                                      >
+                                        {t.common.delete}
+                                      </Button>
+                                    </DialogClose>
+                                  </DialogFooter>
+                                </DialogContent>
+                              </Dialog>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            {selectedOrder && (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <ShoppingCart className="w-5 h-5" />
+                    {language === "ar" ? "تفاصيل الطلب" : "Order Details"} - {selectedOrder.orderNumber}
+                  </DialogTitle>
+                </DialogHeader>
+                <div className="space-y-6 py-4">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="secondary" className={cn("gap-1 text-sm", getStatusColor(selectedOrder.status))}>
+                      {(() => { const Icon = getStatusIcon(selectedOrder.status); return <Icon className="w-4 h-4" />; })()}
+                      {getStatusLabel(selectedOrder.status)}
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">
+                      {formatDate(selectedOrder.createdAt)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card className="border-card-border">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium flex items-center gap-2">
+                          <Users className="w-4 h-4" />
+                          {language === "ar" ? "معلومات العميل" : "Customer Info"}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{language === "ar" ? "الاسم" : "Name"}</span>
+                          <span className="font-medium">{selectedOrder.customerName}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{language === "ar" ? "البريد" : "Email"}</span>
+                          <span className="font-medium">{selectedOrder.customerEmail}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{language === "ar" ? "الهاتف" : "Phone"}</span>
+                          <span className="font-medium" dir="ltr">{selectedOrder.customerPhone}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="border-card-border">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium flex items-center gap-2">
+                          <MapPin className="w-4 h-4" />
+                          {language === "ar" ? "عنوان التوصيل" : "Delivery Address"}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{language === "ar" ? "المدينة" : "City"}</span>
+                          <span className="font-medium">{selectedOrder.city}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">{language === "ar" ? "العنوان" : "Address"}</span>
+                          <p className="font-medium mt-1">{selectedOrder.address}</p>
+                        </div>
+                        {selectedOrder.notes && (
+                          <div>
+                            <span className="text-muted-foreground">{language === "ar" ? "ملاحظات" : "Notes"}</span>
+                            <p className="font-medium mt-1">{selectedOrder.notes}</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <Card className="border-card-border">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-medium flex items-center gap-2">
+                        <Package className="w-4 h-4" />
+                        {language === "ar" ? "المنتجات" : "Items"} ({selectedOrder.items.length})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        {selectedOrder.items.map((item, idx) => (
+                          <div key={idx} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                            <span className="font-medium">{language === "ar" ? item.nameAr : item.name}</span>
+                            <span className="font-semibold">{formatCurrency(item.price)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-card-border bg-muted/30">
+                    <CardContent className="p-4 space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">{language === "ar" ? "المجموع الفرعي" : "Subtotal"}</span>
+                        <span>{formatCurrency(selectedOrder.subtotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">{language === "ar" ? "الشحن" : "Shipping"}</span>
+                        <span>{formatCurrency(selectedOrder.shippingCost)}</span>
+                      </div>
+                      <div className="border-t pt-2 flex justify-between text-lg font-bold">
+                        <span>{language === "ar" ? "الإجمالي" : "Total"}</span>
+                        <span className="text-primary">{formatCurrency(selectedOrder.total)}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">{language === "ar" ? "إغلاق" : "Close"}</Button>
+                  </DialogClose>
+                </DialogFooter>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  };
+
+  const SalesContent = () => {
+    const stats = salesStats || {
+      totalOrders: 0,
+      completedOrders: 0,
+      cancelledOrders: 0,
+      totalRevenue: 0,
+      todayRevenue: 0,
+      weekRevenue: 0,
+      monthRevenue: 0,
+      todayOrdersCount: 0,
+      weekOrdersCount: 0,
+      monthOrdersCount: 0,
+      averageOrderValue: 0,
+      statusCounts: {},
+      dailySales: [],
+      topProducts: [],
+      topCities: [],
+    };
+
+    const maxDailySales = Math.max(...(stats.dailySales?.map(d => d.revenue) || [0]), 1);
+    const statuses: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
+    const totalStatusCount = Object.values(stats.statusCounts || {}).reduce((a, b) => a + b, 0) || 1;
+
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold flex items-center gap-2">
+            <BarChart3 className="w-6 h-6" />
+            {language === "ar" ? "تحليلات المبيعات" : "Sales Analytics"}
+          </h2>
+          <p className="text-muted-foreground">
+            {language === "ar" 
+              ? "نظرة شاملة على أداء المبيعات"
+              : "Comprehensive overview of sales performance"
+            }
+          </p>
+        </div>
+
+        {isLoadingSales ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1,2,3,4].map(i => <Skeleton key={i} className="h-32 w-full" />)}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="border-card-border bg-gradient-to-br from-green-500/5 to-green-500/10">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">
+                        {language === "ar" ? "إيرادات اليوم" : "Today's Revenue"}
+                      </p>
+                      <p className="text-2xl font-bold text-green-600 mt-1">
+                        {formatCurrency(stats.todayRevenue)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {stats.todayOrdersCount} {language === "ar" ? "طلب" : "orders"}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-full bg-green-500/10">
+                      <DollarSign className="w-6 h-6 text-green-600" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-card-border bg-gradient-to-br from-blue-500/5 to-blue-500/10">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">
+                        {language === "ar" ? "إيرادات الأسبوع" : "This Week"}
+                      </p>
+                      <p className="text-2xl font-bold text-blue-600 mt-1">
+                        {formatCurrency(stats.weekRevenue)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {stats.weekOrdersCount} {language === "ar" ? "طلب" : "orders"}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-full bg-blue-500/10">
+                      <Calendar className="w-6 h-6 text-blue-600" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-card-border bg-gradient-to-br from-purple-500/5 to-purple-500/10">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">
+                        {language === "ar" ? "إيرادات الشهر" : "This Month"}
+                      </p>
+                      <p className="text-2xl font-bold text-purple-600 mt-1">
+                        {formatCurrency(stats.monthRevenue)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {stats.monthOrdersCount} {language === "ar" ? "طلب" : "orders"}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-full bg-purple-500/10">
+                      <TrendingUp className="w-6 h-6 text-purple-600" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-card-border bg-gradient-to-br from-primary/5 to-primary/10">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">
+                        {language === "ar" ? "إجمالي الإيرادات" : "All Time Revenue"}
+                      </p>
+                      <p className="text-2xl font-bold text-primary mt-1">
+                        {formatCurrency(stats.totalRevenue)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {stats.totalOrders} {language === "ar" ? "طلب" : "orders"}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-full bg-primary/10">
+                      <BarChart3 className="w-6 h-6 text-primary" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="border-card-border">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-full bg-primary/10">
+                      <ShoppingCart className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "إجمالي الطلبات" : "Total Orders"}
+                      </p>
+                      <p className="text-xl font-bold">{stats.totalOrders}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-card-border">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-full bg-green-500/10">
+                      <CheckCircle2 className="w-5 h-5 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "طلبات مكتملة" : "Completed"}
+                      </p>
+                      <p className="text-xl font-bold text-green-600">{stats.completedOrders}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-card-border">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-full bg-red-500/10">
+                      <XCircle className="w-5 h-5 text-red-600" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "طلبات ملغية" : "Cancelled"}
+                      </p>
+                      <p className="text-xl font-bold text-red-600">{stats.cancelledOrders}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-card-border">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-full bg-orange-500/10">
+                      <DollarSign className="w-5 h-5 text-orange-600" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "متوسط الطلب" : "Avg. Order"}
+                      </p>
+                      <p className="text-xl font-bold text-orange-600">{formatCurrency(stats.averageOrderValue)}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="border-card-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <BarChart3 className="w-5 h-5" />
+                    {language === "ar" ? "المبيعات اليومية" : "Daily Sales"}
+                  </CardTitle>
+                  <CardDescription>
+                    {language === "ar" ? "آخر 7 أيام" : "Last 7 days"}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {stats.dailySales && stats.dailySales.length > 0 ? (
+                    <div className="flex items-end gap-2 h-48">
+                      {stats.dailySales.map((day, idx) => (
+                        <div key={idx} className="flex-1 flex flex-col items-center gap-2">
+                          <div 
+                            className="w-full bg-primary/80 rounded-t-md transition-all hover:bg-primary"
+                            style={{ 
+                              height: `${Math.max((day.revenue / maxDailySales) * 160, 8)}px`
+                            }}
+                            title={formatCurrency(day.revenue)}
+                          />
+                          <div className="text-center">
+                            <p className="text-xs font-medium">{day.orders}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(day.date).toLocaleDateString(language === "ar" ? "ar-EG" : "en-US", { weekday: "short" })}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="h-48 flex items-center justify-center text-muted-foreground">
+                      <div className="text-center">
+                        <BarChart3 className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                        <p>{language === "ar" ? "لا توجد بيانات" : "No data available"}</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="border-card-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <ShoppingCart className="w-5 h-5" />
+                    {language === "ar" ? "توزيع الحالات" : "Status Distribution"}
+                  </CardTitle>
+                  <CardDescription>
+                    {language === "ar" ? "حالات الطلبات الحالية" : "Current order statuses"}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {statuses.map(status => {
+                    const count = stats.statusCounts?.[status] || 0;
+                    const percentage = (count / totalStatusCount) * 100;
+                    return (
+                      <div key={status} className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span className="flex items-center gap-2">
+                            {(() => { const Icon = getStatusIcon(status); return <Icon className="w-3 h-3" />; })()}
+                            {getStatusLabel(status)}
+                          </span>
+                          <span className="font-medium">{count}</span>
+                        </div>
+                        <div className="h-2 bg-muted rounded-full overflow-hidden">
+                          <div 
+                            className={cn("h-full rounded-full transition-all", getStatusColor(status).split(" ")[0])}
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="border-card-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Package className="w-5 h-5" />
+                    {language === "ar" ? "أفضل المنتجات مبيعاً" : "Top Selling Products"}
+                  </CardTitle>
+                  <CardDescription>
+                    {language === "ar" ? "أعلى 5 منتجات مبيعاً" : "Top 5 best-selling products"}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {stats.topProducts && stats.topProducts.length > 0 ? (
+                    <div className="space-y-3">
+                      {stats.topProducts.slice(0, 5).map((product, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                          <div className="flex items-center gap-3">
+                            <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold">
+                              {idx + 1}
+                            </span>
+                            <span className="font-medium">{language === "ar" ? product.nameAr : product.name}</span>
+                          </div>
+                          <div className="text-end">
+                            <p className="font-semibold">{product.count} {language === "ar" ? "مبيعات" : "sold"}</p>
+                            <p className="text-xs text-muted-foreground">{formatCurrency(product.revenue)}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Package className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                      <p>{language === "ar" ? "لا توجد بيانات" : "No data available"}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="border-card-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <MapPin className="w-5 h-5" />
+                    {language === "ar" ? "أفضل المدن" : "Top Cities"}
+                  </CardTitle>
+                  <CardDescription>
+                    {language === "ar" ? "المدن الأكثر طلباً" : "Cities with most orders"}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {stats.topCities && stats.topCities.length > 0 ? (
+                    <div className="space-y-3">
+                      {stats.topCities.slice(0, 5).map((city, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                          <div className="flex items-center gap-3">
+                            <span className="w-6 h-6 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center text-sm font-bold">
+                              {idx + 1}
+                            </span>
+                            <span className="font-medium">{city.city}</span>
+                          </div>
+                          <Badge variant="secondary">
+                            {city.count} {language === "ar" ? "طلب" : "orders"}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <MapPin className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                      <p>{language === "ar" ? "لا توجد بيانات" : "No data available"}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
   const ProductsContent = () => (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
@@ -1088,6 +1959,8 @@ export default function AdminPage() {
 
         <main className="p-4 md:p-6">
           {activeSection === "dashboard" && <DashboardContent />}
+          {activeSection === "orders" && <OrdersContent />}
+          {activeSection === "sales" && <SalesContent />}
           {activeSection === "products" && <ProductsContent />}
           {activeSection === "freeCodes" && (
             <div className="space-y-6">
