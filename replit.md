@@ -14,6 +14,10 @@ Bale Store is a bilingual (Arabic/English) e-commerce web application for sellin
 - **Currency**: Jordanian Dinar (JOD in English, دينار in Arabic)
 - **Admin Panel**: Full product management at /admin route
 - **RTL/LTR**: Automatic direction switching based on language
+- **Shopping Cart & Checkout**: Full cart system with email verification using Resend API
+- **Free Products**: Special codes required for free items, codes persist until order completion
+- **Orders Management**: Admin page for viewing, filtering, and managing orders with status updates
+- **Sales Analytics**: Admin dashboard with revenue stats, daily sales chart, top products/cities
 
 ## User Preferences
 
