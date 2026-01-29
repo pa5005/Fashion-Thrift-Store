@@ -363,7 +363,14 @@ export default function AdminPage() {
           <Input
             type="number"
             value={data.category === "free" ? 0 : data.price}
-            onChange={e => onChange("price", parseFloat(e.target.value) || 0)}
+            onChange={e => {
+              const newPrice = parseFloat(e.target.value) || 0;
+              onChange("price", newPrice);
+              if (newPrice === 0 && data.category !== "free") {
+                onChange("category", "free");
+                onChange("forGender", "men");
+              }
+            }}
             min={0}
             step={0.5}
             disabled={data.category === "free"}
