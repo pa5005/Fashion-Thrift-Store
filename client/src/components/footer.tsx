@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ShoppingBag, Heart, Instagram, Facebook, Mail, Phone } from "lucide-react";
+import { Heart, Instagram, Facebook, Mail, Phone } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 
 export function Footer() {
@@ -12,7 +12,7 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
           <div className="sm:col-span-2 lg:col-span-1">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <ShoppingBag className="h-8 w-8 text-primary" />
+              <img src="/logo.png" alt="Bale Store" className="h-10 w-10 object-contain" />
               <span className="text-2xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent">
                 {isArabic ? "بالة ستور" : "Bale Store"}
               </span>

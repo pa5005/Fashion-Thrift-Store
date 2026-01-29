@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { ShoppingBag, ShoppingCart, Menu, X } from "lucide-react";
+import { ShoppingCart, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "./theme-toggle";
@@ -27,7 +27,7 @@ export function Header() {
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2" data-testid="link-home">
-            <ShoppingBag className="h-7 w-7 text-primary" />
+            <img src="/logo.png" alt="Bale Store" className="h-8 w-8 object-contain" />
             <span className="text-xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent">
               {t.common.storeName}
             </span>
