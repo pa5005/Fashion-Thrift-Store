@@ -252,8 +252,13 @@ export default function AdminPage() {
       }
     };
 
+    const handleFormSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      onSubmit();
+    };
+
     return (
-    <div className="grid gap-4 py-4">
+    <form onSubmit={handleFormSubmit} className="grid gap-4 py-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>{t.admin.productNameAr}</Label>
@@ -545,14 +550,14 @@ export default function AdminPage() {
       </div>
 
       <Button 
-        onClick={onSubmit} 
+        type="submit"
         disabled={isSubmitting || isUploading}
         className="w-full mt-4"
         data-testid="button-submit-product"
       >
         {isSubmitting ? t.common.loading : submitLabel}
       </Button>
-    </div>
+    </form>
   );
   }
 
