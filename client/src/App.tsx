@@ -9,6 +9,7 @@ import { AdminProvider, useAdmin } from "@/contexts/admin-context";
 import { CartProvider } from "@/contexts/cart-context";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { MobileNav } from "@/components/mobile-nav";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import MenPage from "@/pages/men";
@@ -69,6 +70,7 @@ function AppContent() {
         <PublicRouter />
       </main>
       <Footer />
+      <MobileNav />
     </div>
   );
 }

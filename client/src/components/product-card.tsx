@@ -25,7 +25,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Link href={`/product/${product.id}`}>
       <Card 
-        className="group overflow-visible cursor-pointer transition-all duration-300 hover-elevate border-card-border"
+        className="group overflow-visible cursor-pointer transition-all duration-300 hover-elevate active:scale-[0.98] border-card-border"
         data-testid={`card-product-${product.id}`}
       >
         <div className="relative aspect-[3/4] overflow-hidden rounded-t-md">
@@ -34,25 +34,25 @@ export function ProductCard({ product }: ProductCardProps) {
             alt={productName}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
-          <div className="absolute top-2 right-2 flex flex-col gap-1">
+          <div className="absolute top-2 right-2 flex flex-col gap-1 sm:top-3 sm:right-3">
             {isFree && (
-              <Badge className="bg-accent text-accent-foreground">
+              <Badge className="bg-accent text-accent-foreground text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 sm:py-0.5">
                 {t.common.freeLabel}
               </Badge>
             )}
             {hasDiscount && !isFree && (
-              <Badge className="bg-destructive text-destructive-foreground">
+              <Badge className="bg-destructive text-destructive-foreground text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 sm:py-0.5">
                 {t.common.discount}
               </Badge>
             )}
           </div>
-          <div className="absolute bottom-2 left-2">
-            <Badge variant="secondary" className={conditionColors[product.condition]}>
+          <div className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3">
+            <Badge variant="secondary" className={`${conditionColors[product.condition]} text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2 sm:py-0.5`}>
               {t.condition[product.condition]}
             </Badge>
           </div>
         </div>
-        <CardContent className="p-4">
+        <CardContent className="p-3 sm:p-4">
           {product.brand && (
             <p className="text-xs font-medium text-primary mb-1">{product.brand}</p>
           )}
@@ -79,12 +79,12 @@ export function ProductCard({ product }: ProductCardProps) {
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <Badge variant="outline" className="text-[10px] sm:text-xs min-h-[28px] sm:min-h-[24px] flex items-center">
                 {product.size}
               </Badge>
               <div
-                className="w-4 h-4 rounded-full border-2 border-border"
+                className="w-5 h-5 sm:w-4 sm:h-4 rounded-full border-2 border-border"
                 style={{ backgroundColor: product.color }}
                 title={language === "ar" ? product.colorAr : product.color}
               />
