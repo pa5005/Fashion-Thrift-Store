@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/language-context";
 import type { SubCategory } from "@shared/schema";
 
 interface CategoryFilterProps {
@@ -8,56 +9,39 @@ interface CategoryFilterProps {
   categoryType: "men" | "women" | "free";
 }
 
-const menFilters: { value: SubCategory | "all"; label: string }[] = [
-  { value: "all", label: "الكل" },
-  { value: "pants", label: "بناطيل" },
-  { value: "tshirts", label: "تيشيرتات" },
-  { value: "shirts", label: "قمصان" },
-  { value: "jackets", label: "جاكيتات" },
-  { value: "accessories", label: "اكسسوارات" },
-];
-
-const womenFilters: { value: SubCategory | "all"; label: string }[] = [
-  { value: "all", label: "الكل" },
-  { value: "dresses", label: "فساتين" },
-  { value: "blouses", label: "بلوزات" },
-  { value: "skirts", label: "تنانير" },
-  { value: "pants", label: "بناطيل" },
-  { value: "jackets", label: "جاكيتات" },
-  { value: "accessories", label: "اكسسوارات" },
-];
-
-const freeFilters: { value: SubCategory | "all"; label: string }[] = [
-  { value: "all", label: "الكل" },
-  { value: "pants", label: "بناطيل" },
-  { value: "tshirts", label: "تيشيرتات" },
-  { value: "shirts", label: "قمصان" },
-  { value: "dresses", label: "فساتين" },
-  { value: "blouses", label: "بلوزات" },
-];
+const menFilterValues: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "jackets", "accessories"];
+const womenFilterValues: (SubCategory | "all")[] = ["all", "dresses", "blouses", "skirts", "pants", "jackets", "accessories"];
+const freeFilterValues: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "dresses", "blouses"];
 
 export function CategoryFilter({ activeFilter, onFilterChange, categoryType }: CategoryFilterProps) {
-  const filters = categoryType === "men" 
-    ? menFilters 
+  const { t } = useLanguage();
+  
+  const filterValues = categoryType === "men" 
+    ? menFilterValues 
     : categoryType === "women" 
-    ? womenFilters 
-    : freeFilters;
+    ? womenFilterValues 
+    : freeFilterValues;
+
+  const getLabel = (value: SubCategory | "all") => {
+    if (value === "all") return t.common.all;
+    return t.subCategories[value as keyof typeof t.subCategories];
+  };
 
   return (
     <div className="flex flex-wrap gap-2 mb-6">
-      {filters.map((filter) => (
+      {filterValues.map((value) => (
         <Button
-          key={filter.value}
-          variant={activeFilter === filter.value ? "default" : "outline"}
+          key={value}
+          variant={activeFilter === value ? "default" : "outline"}
           size="sm"
-          onClick={() => onFilterChange(filter.value)}
+          onClick={() => onFilterChange(value)}
           className={cn(
             "transition-all",
-            activeFilter === filter.value && "shadow-md"
+            activeFilter === value && "shadow-md"
           )}
-          data-testid={`button-filter-${filter.value}`}
+          data-testid={`button-filter-${value}`}
         >
-          {filter.label}
+          {getLabel(value)}
         </Button>
       ))}
     </div>

@@ -3,61 +3,22 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProductGrid } from "@/components/product-grid";
-import { ArrowLeft, Sparkles, Truck, RefreshCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles, Truck, RefreshCcw, ShieldCheck } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useLanguage } from "@/contexts/language-context";
 import type { Product } from "@shared/schema";
 
-const categories = [
-  {
-    id: "men",
-    title: "قسم الرجال",
-    description: "بناطيل، تيشيرتات، قمصان وأكثر",
-    gradient: "from-blue-600 to-indigo-700",
-    href: "/men",
-  },
-  {
-    id: "women",
-    title: "قسم النساء",
-    description: "فساتين، بلوزات، تنانير وأكثر",
-    gradient: "from-pink-500 to-rose-600",
-    href: "/women",
-  },
-  {
-    id: "free",
-    title: "القسم المجاني",
-    description: "ملابس مجانية للجميع",
-    gradient: "from-emerald-500 to-teal-600",
-    href: "/free",
-  },
-];
-
-const features = [
-  {
-    icon: Sparkles,
-    title: "جودة عالية",
-    description: "نختار فقط أفضل الملابس بجودة ممتازة",
-  },
-  {
-    icon: Truck,
-    title: "توصيل سريع",
-    description: "نوصل طلبك بأسرع وقت ممكن",
-  },
-  {
-    icon: RefreshCcw,
-    title: "إرجاع سهل",
-    description: "إمكانية الإرجاع خلال 7 أيام",
-  },
-  {
-    icon: ShieldCheck,
-    title: "ضمان الجودة",
-    description: "نضمن لك جودة المنتجات",
-  },
-];
-
 export default function Home() {
+  const { t, language, isRTL } = useLanguage();
+  const Arrow = isRTL ? ArrowLeft : ArrowRight;
+
   useDocumentTitle(
-    "بالة ستور - ملابس بالة عصرية | الصفحة الرئيسية",
-    "متجر ملابس بالة - أفضل الملابس المستعملة بجودة عالية وأسعار مميزة. تسوق ملابس رجالية ونسائية ومجانية"
+    language === "ar" 
+      ? "بالة ستور - ملابس بالة عصرية | الصفحة الرئيسية"
+      : "Bale Store - Quality Used Clothing | Home",
+    language === "ar"
+      ? "متجر ملابس بالة - أفضل الملابس المستعملة بجودة عالية وأسعار مميزة"
+      : "Bale Store - Best used clothing at excellent quality and competitive prices"
   );
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
@@ -65,6 +26,53 @@ export default function Home() {
   });
 
   const featuredProducts = products.slice(0, 8);
+
+  const categories = [
+    {
+      id: "men",
+      title: t.categories.men,
+      description: t.categories.menDesc,
+      gradient: "from-blue-600 to-indigo-700",
+      href: "/men",
+    },
+    {
+      id: "women",
+      title: t.categories.women,
+      description: t.categories.womenDesc,
+      gradient: "from-pink-500 to-rose-600",
+      href: "/women",
+    },
+    {
+      id: "free",
+      title: t.categories.free,
+      description: t.categories.freeDesc,
+      gradient: "from-emerald-500 to-teal-600",
+      href: "/free",
+    },
+  ];
+
+  const features = [
+    {
+      icon: Sparkles,
+      title: t.features.quality,
+      description: t.features.qualityDesc,
+    },
+    {
+      icon: Truck,
+      title: t.features.delivery,
+      description: t.features.deliveryDesc,
+    },
+    {
+      icon: RefreshCcw,
+      title: t.features.prices,
+      description: t.features.pricesDesc,
+    },
+    {
+      icon: ShieldCheck,
+      title: t.features.quality,
+      description: t.features.qualityDesc,
+    },
+  ];
 
   return (
     <div className="min-h-screen">
@@ -74,28 +82,26 @@ export default function Home() {
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium mb-6">
               <Sparkles className="w-4 h-4" />
-              <span>ملابس بالة بجودة عالية</span>
+              <span>{t.features.quality}</span>
             </div>
             <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
               <span className="bg-gradient-to-l from-primary via-primary to-accent bg-clip-text text-transparent">
-                تسوق الآن
+                {t.hero.title}
               </span>
-              <br />
-              <span className="text-foreground">ملابس مميزة بأسعار رائعة</span>
             </h1>
             <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
-              اكتشف مجموعتنا المميزة من الملابس المستعملة بجودة عالية. نوفر لك قسم رجالي ونسائي بالإضافة للقسم المجاني.
+              {t.hero.subtitle}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/men">
                 <Button size="lg" className="w-full sm:w-auto gap-2" data-testid="button-shop-now">
-                  تسوق الآن
-                  <ArrowLeft className="w-4 h-4" />
+                  {t.hero.shopNow}
+                  <Arrow className="w-4 h-4" />
                 </Button>
               </Link>
               <Link href="/free">
                 <Button size="lg" variant="outline" className="w-full sm:w-auto" data-testid="button-free-section">
-                  القسم المجاني
+                  {t.hero.freeSection}
                 </Button>
               </Link>
             </div>
@@ -105,7 +111,7 @@ export default function Home() {
 
       <section className="py-12 md:py-16">
         <div className="container mx-auto px-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">تصفح الأقسام</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">{t.categories.title}</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {categories.map((category) => (
               <Link key={category.id} href={category.href}>
@@ -119,8 +125,8 @@ export default function Home() {
                       <p className="text-white/90">{category.description}</p>
                     </div>
                     <div className="p-4 flex items-center justify-between">
-                      <span className="font-medium">تصفح القسم</span>
-                      <ArrowLeft className="w-5 h-5 text-primary transition-transform group-hover:-translate-x-1" />
+                      <span className="font-medium">{t.common.viewDetails}</span>
+                      <Arrow className="w-5 h-5 text-primary transition-transform group-hover:-translate-x-1 rtl:group-hover:translate-x-1" />
                     </div>
                   </CardContent>
                 </Card>
@@ -133,11 +139,11 @@ export default function Home() {
       <section className="py-12 md:py-16 bg-muted/30">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-            <h2 className="text-2xl md:text-3xl font-bold">أحدث المنتجات</h2>
+            <h2 className="text-2xl md:text-3xl font-bold">{t.featured.title}</h2>
             <Link href="/men">
               <Button variant="ghost" className="gap-2" data-testid="link-view-all">
-                عرض الكل
-                <ArrowLeft className="w-4 h-4" />
+                {t.featured.viewAll}
+                <Arrow className="w-4 h-4" />
               </Button>
             </Link>
           </div>
@@ -147,10 +153,10 @@ export default function Home() {
 
       <section className="py-12 md:py-16">
         <div className="container mx-auto px-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">لماذا تختارنا؟</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">{t.features.title}</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {features.map((feature) => (
-              <Card key={feature.title} className="text-center border-card-border">
+            {features.map((feature, index) => (
+              <Card key={index} className="text-center border-card-border">
                 <CardContent className="p-6">
                   <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
                     <feature.icon className="w-7 h-7 text-primary" />
@@ -171,15 +177,15 @@ export default function Home() {
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(255,255,255,0.1),_transparent)]" />
               <div className="relative">
                 <h2 className="text-2xl md:text-4xl font-bold mb-4">
-                  اشترك في نشرتنا البريدية
+                  {t.newsletter.title}
                 </h2>
                 <p className="text-white/90 mb-6 max-w-md mx-auto">
-                  كن أول من يعرف عن العروض الجديدة والمنتجات المميزة
+                  {t.newsletter.subtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
                   <input
                     type="email"
-                    placeholder="البريد الإلكتروني"
+                    placeholder={t.newsletter.placeholder}
                     className="flex-1 px-4 py-3 rounded-md bg-white/10 border border-white/20 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"
                     data-testid="input-newsletter-email"
                   />
@@ -188,7 +194,7 @@ export default function Home() {
                     className="bg-white text-primary hover:bg-white/90"
                     data-testid="button-subscribe"
                   >
-                    اشترك
+                    {t.newsletter.subscribe}
                   </Button>
                 </div>
               </div>

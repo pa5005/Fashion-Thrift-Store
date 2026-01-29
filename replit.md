@@ -2,7 +2,18 @@
 
 ## Overview
 
-Bale Store is an Arabic e-commerce web application for selling second-hand clothing (بالة). The platform features three main product categories: men's clothing, women's clothing, and free items. Built as a full-stack TypeScript application with a React frontend and Express backend, the site supports RTL (right-to-left) layout for Arabic language and includes dark/light theme switching.
+Bale Store is a bilingual (Arabic/English) e-commerce web application for selling second-hand clothing (بالة). The platform features three main product categories: men's clothing, women's clothing, and free items. Built as a full-stack TypeScript application with a React frontend and Express backend, the site supports:
+- Full bilingual support with Arabic RTL and English LTR layouts
+- Dark/light theme switching
+- Jordanian Dinar (JOD/دينار) currency
+- Admin panel for product management
+
+## Recent Changes (January 2026)
+
+- **Bilingual System**: Complete Arabic/English language switching with translations for all UI text
+- **Currency**: Jordanian Dinar (JOD in English, دينار in Arabic)
+- **Admin Panel**: Full product management at /admin route
+- **RTL/LTR**: Automatic direction switching based on language
 
 ## User Preferences
 

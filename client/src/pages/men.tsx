@@ -3,12 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/product-grid";
 import { CategoryFilter } from "@/components/category-filter";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useLanguage } from "@/contexts/language-context";
 import type { Product, SubCategory } from "@shared/schema";
 
 export default function MenPage() {
+  const { t, language } = useLanguage();
+  
   useDocumentTitle(
-    "قسم الرجال - بالة ستور",
-    "تسوق ملابس رجالية مستعملة بجودة عالية - بناطيل، تيشيرتات، قمصان، جاكيتات وأكثر"
+    language === "ar" ? "قسم الرجال - بالة ستور" : "Men's Section - Bale Store",
+    language === "ar" ? t.menPage.metaDesc : t.menPage.metaDesc
   );
 
   const [activeFilter, setActiveFilter] = useState<SubCategory | "all">("all");
@@ -33,9 +36,9 @@ export default function MenPage() {
               </svg>
             </div>
             <div>
-              <h1 className="text-3xl font-bold">قسم الرجال</h1>
+              <h1 className="text-3xl font-bold">{t.menPage.title}</h1>
               <p className="text-muted-foreground">
-                {menProducts.length} منتج متوفر
+                {menProducts.length} {language === "ar" ? "منتج متوفر" : "products available"}
               </p>
             </div>
           </div>

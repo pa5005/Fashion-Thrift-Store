@@ -4,15 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, ShoppingCart, Heart, Share2, Check, MessageCircle } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, MessageCircle } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useLanguage } from "@/contexts/language-context";
 import type { Product } from "@shared/schema";
-
-const conditionLabels = {
-  excellent: "ممتازة",
-  good: "جيدة",
-  fair: "مقبولة",
-};
 
 const conditionColors = {
   excellent: "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20",
@@ -20,25 +15,10 @@ const conditionColors = {
   fair: "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20",
 };
 
-const categoryLabels = {
-  men: "رجالي",
-  women: "نسائي",
-  free: "مجاني",
-};
-
-const subCategoryLabels: Record<string, string> = {
-  pants: "بناطيل",
-  tshirts: "تيشيرتات",
-  shirts: "قمصان",
-  jackets: "جاكيتات",
-  dresses: "فساتين",
-  skirts: "تنانير",
-  blouses: "بلوزات",
-  accessories: "اكسسوارات",
-};
-
 export default function ProductDetail() {
   const params = useParams<{ id: string }>();
+  const { t, language, isRTL } = useLanguage();
+  const Arrow = isRTL ? ArrowLeft : ArrowRight;
   
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -46,9 +26,14 @@ export default function ProductDetail() {
 
   const product = products.find((p) => p.id === params.id);
 
+  const productName = product ? (language === "ar" ? product.nameAr : product.name) : "";
+  const productDesc = product ? (language === "ar" ? product.descriptionAr : product.description) : "";
+
   useDocumentTitle(
-    product ? `${product.nameAr} - بالة ستور` : "تفاصيل المنتج - بالة ستور",
-    product?.descriptionAr || "تفاصيل المنتج في متجر بالة ستور"
+    product 
+      ? `${productName} - ${t.common.storeName}` 
+      : `${t.productDetail.productNotFound} - ${t.common.storeName}`,
+    productDesc || (language === "ar" ? "تفاصيل المنتج في متجر بالة ستور" : "Product details at Bale Store")
   );
 
   if (isLoading) {
@@ -90,13 +75,13 @@ export default function ProductDetail() {
               />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold mb-4">المنتج غير موجود</h1>
+          <h1 className="text-2xl font-bold mb-4">{t.productDetail.productNotFound}</h1>
           <p className="text-muted-foreground mb-6">
-            عذراً، لم نتمكن من العثور على هذا المنتج
+            {t.productDetail.productNotFoundDesc}
           </p>
           <Link href="/">
             <Button data-testid="button-go-home">
-              العودة للرئيسية
+              {t.common.goHome}
             </Button>
           </Link>
         </div>
@@ -112,13 +97,13 @@ export default function ProductDetail() {
     <div className="min-h-screen py-8">
       <div className="container mx-auto px-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
-          <Link href="/" className="hover:text-primary transition-colors">الرئيسية</Link>
-          <ArrowRight className="w-4 h-4" />
+          <Link href="/" className="hover:text-primary transition-colors">{t.nav.home}</Link>
+          <Arrow className="w-4 h-4" />
           <Link href={categoryPath} className="hover:text-primary transition-colors">
-            {categoryLabels[product.category]}
+            {t.nav[product.category as keyof typeof t.nav]}
           </Link>
-          <ArrowRight className="w-4 h-4" />
-          <span className="text-foreground">{product.nameAr}</span>
+          <Arrow className="w-4 h-4" />
+          <span className="text-foreground">{productName}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
@@ -126,19 +111,19 @@ export default function ProductDetail() {
             <div className="aspect-[3/4] rounded-lg overflow-hidden bg-muted">
               <img
                 src={product.imageUrl}
-                alt={product.nameAr}
+                alt={productName}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="absolute top-4 right-4 flex flex-col gap-2">
               {isFree && (
                 <Badge className="bg-accent text-accent-foreground text-base px-4 py-1">
-                  مجاني
+                  {t.common.freeLabel}
                 </Badge>
               )}
               {hasDiscount && !isFree && (
                 <Badge className="bg-destructive text-destructive-foreground text-base px-4 py-1">
-                  خصم
+                  {t.common.discount}
                 </Badge>
               )}
             </div>
@@ -146,29 +131,29 @@ export default function ProductDetail() {
 
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <Badge variant="outline">{categoryLabels[product.category]}</Badge>
-              <Badge variant="outline">{subCategoryLabels[product.subCategory]}</Badge>
+              <Badge variant="outline">{t.nav[product.category as keyof typeof t.nav]}</Badge>
+              <Badge variant="outline">{t.subCategories[product.subCategory as keyof typeof t.subCategories]}</Badge>
             </div>
 
             <h1 className="text-3xl md:text-4xl font-bold mb-4" data-testid="text-product-name">
-              {product.nameAr}
+              {productName}
             </h1>
 
             <p className="text-lg text-muted-foreground mb-6">
-              {product.descriptionAr}
+              {productDesc}
             </p>
 
             <div className="flex items-center gap-4 mb-6">
               {isFree ? (
-                <span className="text-4xl font-bold text-accent">مجاناً</span>
+                <span className="text-4xl font-bold text-accent">{t.common.free}</span>
               ) : (
                 <>
                   <span className="text-4xl font-bold text-primary" data-testid="text-product-price">
-                    {product.price} ₪
+                    {product.price} {t.common.currency}
                   </span>
                   {hasDiscount && (
                     <span className="text-xl text-muted-foreground line-through">
-                      {product.originalPrice} ₪
+                      {product.originalPrice} {t.common.currency}
                     </span>
                   )}
                 </>
@@ -178,37 +163,37 @@ export default function ProductDetail() {
             <Card className="mb-6 border-card-border">
               <CardContent className="p-4 grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">المقاس</p>
+                  <p className="text-sm text-muted-foreground mb-1">{t.common.size}</p>
                   <Badge variant="secondary" className="text-base">
                     {product.size}
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">اللون</p>
+                  <p className="text-sm text-muted-foreground mb-1">{t.common.color}</p>
                   <div className="flex items-center gap-2">
                     <div
                       className="w-6 h-6 rounded-full border-2 border-border"
                       style={{ backgroundColor: product.color }}
                     />
-                    <span>{product.colorAr}</span>
+                    <span>{language === "ar" ? product.colorAr : product.color}</span>
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">الحالة</p>
+                  <p className="text-sm text-muted-foreground mb-1">{t.common.condition}</p>
                   <Badge variant="outline" className={conditionColors[product.condition]}>
-                    {conditionLabels[product.condition]}
+                    {t.condition[product.condition]}
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">التوفر</p>
+                  <p className="text-sm text-muted-foreground mb-1">{t.common.availability}</p>
                   {product.inStock ? (
                     <Badge variant="outline" className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20">
-                      <Check className="w-3 h-3 ml-1" />
-                      متوفر
+                      <Check className="w-3 h-3 ltr:mr-1 rtl:ml-1" />
+                      {t.common.available}
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20">
-                      غير متوفر
+                      {t.common.unavailable}
                     </Badge>
                   )}
                 </div>
@@ -223,22 +208,22 @@ export default function ProductDetail() {
                 data-testid="button-add-to-cart"
               >
                 <ShoppingCart className="w-5 h-5" />
-                {isFree ? "احصل عليه مجاناً" : "أضف للسلة"}
+                {isFree ? t.common.getFree : t.common.addToCart}
               </Button>
               <Button size="lg" variant="outline" className="gap-2" data-testid="button-contact">
                 <MessageCircle className="w-5 h-5" />
-                تواصل معنا
+                {t.productDetail.contactWhatsapp}
               </Button>
             </div>
 
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="sm" className="gap-2" data-testid="button-favorite">
                 <Heart className="w-4 h-4" />
-                إضافة للمفضلة
+                {t.productDetail.addToFavorites}
               </Button>
               <Button variant="ghost" size="sm" className="gap-2" data-testid="button-share">
                 <Share2 className="w-4 h-4" />
-                مشاركة
+                {t.productDetail.shareProduct}
               </Button>
             </div>
           </div>

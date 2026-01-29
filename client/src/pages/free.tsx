@@ -5,12 +5,15 @@ import { CategoryFilter } from "@/components/category-filter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Gift } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useLanguage } from "@/contexts/language-context";
 import type { Product, SubCategory } from "@shared/schema";
 
 export default function FreePage() {
+  const { t, language } = useLanguage();
+
   useDocumentTitle(
-    "القسم المجاني - بالة ستور",
-    "احصل على ملابس مجانية بجودة جيدة - تيشيرتات، بناطيل، فساتين وأكثر"
+    language === "ar" ? "القسم المجاني - بالة ستور" : "Free Section - Bale Store",
+    language === "ar" ? t.freePage.metaDesc : t.freePage.metaDesc
   );
 
   const [activeFilter, setActiveFilter] = useState<SubCategory | "all">("all");
@@ -34,9 +37,9 @@ export default function FreePage() {
                 <Gift className="w-8 h-8" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold mb-1">القسم المجاني</h1>
+                <h1 className="text-3xl font-bold mb-1">{t.freePage.title}</h1>
                 <p className="text-white/90">
-                  ملابس مجانية للجميع - {freeProducts.length} منتج متوفر
+                  {t.freePage.banner} - {freeProducts.length} {language === "ar" ? "منتج متوفر" : "products available"}
                 </p>
               </div>
             </div>
