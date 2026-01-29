@@ -1,0 +1,81 @@
+# Bale Store - بالة ستور
+
+## Overview
+
+Bale Store is an Arabic e-commerce web application for selling second-hand clothing (بالة). The platform features three main product categories: men's clothing, women's clothing, and free items. Built as a full-stack TypeScript application with a React frontend and Express backend, the site supports RTL (right-to-left) layout for Arabic language and includes dark/light theme switching.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter (lightweight React router)
+- **State Management**: TanStack React Query for server state
+- **Styling**: Tailwind CSS with CSS variables for theming
+- **UI Components**: shadcn/ui component library (New York style) built on Radix UI primitives
+- **Build Tool**: Vite with hot module replacement
+
+The frontend follows a component-based architecture with:
+- Page components in `client/src/pages/`
+- Reusable components in `client/src/components/`
+- UI primitives in `client/src/components/ui/`
+- Custom hooks in `client/src/hooks/`
+
+### Backend Architecture
+- **Framework**: Express 5 on Node.js
+- **Language**: TypeScript with ESM modules
+- **API Pattern**: RESTful JSON API with `/api` prefix
+- **Development**: tsx for TypeScript execution, Vite middleware for development
+
+The server uses a modular structure:
+- `server/index.ts` - Application entry point and middleware setup
+- `server/routes.ts` - API route definitions
+- `server/storage.ts` - Data access layer (currently in-memory, prepared for database)
+- `server/vite.ts` - Development server with Vite integration
+- `server/static.ts` - Production static file serving
+
+### Data Layer
+- **ORM**: Drizzle ORM with PostgreSQL dialect
+- **Schema**: Defined in `shared/schema.ts` using Drizzle's schema builder
+- **Validation**: Zod schemas generated from Drizzle schemas via drizzle-zod
+- **Current State**: Schema defined but using in-memory storage with sample data
+
+The schema includes:
+- Users table (id, username, password)
+- Product interface (not yet a database table) with fields for name, price, category, size, color, condition, etc.
+
+### Theming System
+- CSS variables defined in `client/src/index.css` for light/dark modes
+- Theme context provider for runtime theme switching
+- Tailwind configured to use CSS variable-based colors
+- Support for RTL layout with Arabic language
+
+## External Dependencies
+
+### Database
+- **PostgreSQL**: Configured via `DATABASE_URL` environment variable
+- **Drizzle Kit**: Database migrations stored in `/migrations` directory
+- **Session Store**: connect-pg-simple for session persistence (when auth is implemented)
+
+### Frontend Libraries
+- **@tanstack/react-query**: Server state management and caching
+- **Radix UI**: Accessible UI primitives (dialog, dropdown, tabs, etc.)
+- **Embla Carousel**: Product carousels
+- **Lucide React**: Icon library
+- **date-fns**: Date formatting utilities
+
+### Build & Development
+- **Vite**: Frontend bundling with React plugin
+- **esbuild**: Server bundling for production
+- **Tailwind CSS**: Utility-first styling with PostCSS
+
+### Replit-Specific
+- `@replit/vite-plugin-runtime-error-modal`: Error overlay in development
+- `@replit/vite-plugin-cartographer`: Development tooling
+- `@replit/vite-plugin-dev-banner`: Development environment indicator
+
+### Production Considerations
+The build script (`script/build.ts`) bundles select dependencies to reduce cold start times, including: express, drizzle-orm, pg, and other commonly used packages.
