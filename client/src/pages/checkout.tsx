@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import { CheckCircle, ArrowLeft, ArrowRight, Mail } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function CheckoutPage() {
   const { t, language, isRTL } = useLanguage();
@@ -18,6 +19,9 @@ export default function CheckoutPage() {
   const [, navigate] = useLocation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
+  const [showVerification, setShowVerification] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
 
   const [formData, setFormData] = useState({
@@ -34,12 +38,12 @@ export default function CheckoutPage() {
     language === "ar" ? "أكمل طلبك" : "Complete your order"
   );
 
-  if (items.length === 0 && !orderComplete) {
+  if (items.length === 0 && !orderComplete && !showVerification) {
     navigate("/cart");
     return null;
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.name || !formData.email || !formData.phone || !formData.city || !formData.address) {
@@ -53,15 +57,111 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     
-    setTimeout(() => {
+    try {
+      const orderData = {
+        ...formData,
+        items: items.map(({ product }) => ({
+          id: product.id,
+          name: product.name,
+          nameAr: product.nameAr,
+          price: product.price,
+        })),
+        total: totalPrice + 2,
+        shippingCost: 2,
+      };
+
+      await apiRequest("POST", "/api/orders/send-code", {
+        email: formData.email,
+        orderData,
+      });
+
+      setShowVerification(true);
+      toast({
+        title: language === "ar" ? "تم إرسال رمز التأكيد" : "Verification code sent",
+        description: language === "ar" ? "تحقق من بريدك الإلكتروني" : "Check your email",
+      });
+    } catch (error) {
+      toast({
+        title: language === "ar" ? "خطأ" : "Error",
+        description: language === "ar" ? "فشل إرسال رمز التأكيد" : "Failed to send verification code",
+        variant: "destructive",
+      });
+    } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyCode = async () => {
+    if (!verificationCode || verificationCode.length !== 6) {
+      toast({
+        title: language === "ar" ? "خطأ" : "Error",
+        description: language === "ar" ? "يرجى إدخال رمز التأكيد المكون من 6 أرقام" : "Please enter the 6-digit verification code",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsVerifying(true);
+
+    try {
+      await apiRequest("POST", "/api/orders/verify-code", {
+        email: formData.email,
+        code: verificationCode,
+      });
+
       setOrderComplete(true);
       clearCart();
       toast({
         title: language === "ar" ? "تم الطلب بنجاح!" : "Order placed successfully!",
         description: language === "ar" ? "سنتواصل معك قريباً" : "We will contact you soon",
       });
-    }, 1500);
+    } catch (error: any) {
+      const message = error?.message || "Invalid code";
+      toast({
+        title: language === "ar" ? "خطأ" : "Error",
+        description: language === "ar" 
+          ? (message.includes("expired") ? "انتهت صلاحية الرمز" : "رمز التأكيد غير صحيح")
+          : message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setIsSubmitting(true);
+    try {
+      const orderData = {
+        ...formData,
+        items: items.map(({ product }) => ({
+          id: product.id,
+          name: product.name,
+          nameAr: product.nameAr,
+          price: product.price,
+        })),
+        total: totalPrice + 2,
+        shippingCost: 2,
+      };
+
+      await apiRequest("POST", "/api/orders/send-code", {
+        email: formData.email,
+        orderData,
+      });
+
+      toast({
+        title: language === "ar" ? "تم إعادة إرسال الرمز" : "Code resent",
+        description: language === "ar" ? "تحقق من بريدك الإلكتروني" : "Check your email",
+      });
+    } catch (error) {
+      toast({
+        title: language === "ar" ? "خطأ" : "Error",
+        description: language === "ar" ? "فشل إرسال الرمز" : "Failed to send code",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (orderComplete) {
@@ -85,6 +185,78 @@ export default function CheckoutPage() {
                   <Arrow className="w-4 h-4" />
                 </Button>
               </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (showVerification) {
+    return (
+      <div className="min-h-screen py-8">
+        <div className="container mx-auto px-4">
+          <Card className="border-card-border max-w-lg mx-auto">
+            <CardHeader className="text-center">
+              <Mail className="w-16 h-16 mx-auto text-primary mb-4" />
+              <CardTitle>{language === "ar" ? "تأكيد البريد الإلكتروني" : "Email Verification"}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <p className="text-center text-muted-foreground">
+                {language === "ar" 
+                  ? `تم إرسال رمز التأكيد إلى ${formData.email}`
+                  : `A verification code has been sent to ${formData.email}`}
+              </p>
+              
+              <div className="space-y-2">
+                <Label htmlFor="code">{language === "ar" ? "رمز التأكيد" : "Verification Code"}</Label>
+                <Input
+                  id="code"
+                  type="text"
+                  maxLength={6}
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className="text-center text-2xl tracking-widest"
+                  data-testid="input-verification-code"
+                />
+              </div>
+
+              <Button 
+                className="w-full" 
+                size="lg" 
+                onClick={handleVerifyCode}
+                disabled={isVerifying}
+                data-testid="button-verify-code"
+              >
+                {isVerifying 
+                  ? (language === "ar" ? "جاري التحقق..." : "Verifying...") 
+                  : (language === "ar" ? "تأكيد الطلب" : "Confirm Order")}
+              </Button>
+
+              <div className="flex items-center justify-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  {language === "ar" ? "لم تستلم الرمز؟" : "Didn't receive the code?"}
+                </span>
+                <Button 
+                  variant="link" 
+                  size="sm" 
+                  onClick={handleResendCode}
+                  disabled={isSubmitting}
+                  data-testid="button-resend-code"
+                >
+                  {language === "ar" ? "إعادة إرسال" : "Resend"}
+                </Button>
+              </div>
+
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={() => setShowVerification(false)}
+                data-testid="button-back-to-form"
+              >
+                {language === "ar" ? "تعديل البيانات" : "Edit Information"}
+              </Button>
             </CardContent>
           </Card>
         </div>
@@ -185,8 +357,8 @@ export default function CheckoutPage() {
                     data-testid="button-submit-order"
                   >
                     {isSubmitting 
-                      ? (language === "ar" ? "جاري الإرسال..." : "Submitting...") 
-                      : (language === "ar" ? "تأكيد الطلب" : "Confirm Order")}
+                      ? (language === "ar" ? "جاري الإرسال..." : "Sending...") 
+                      : (language === "ar" ? "إرسال رمز التأكيد" : "Send Verification Code")}
                   </Button>
                 </form>
               </CardContent>

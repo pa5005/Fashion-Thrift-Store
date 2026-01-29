@@ -4,6 +4,16 @@ import { storage } from "./storage";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import multer, { FileFilterCallback } from "multer";
 import { randomUUID } from "crypto";
+import { Resend } from "resend";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+// Store verification codes temporarily (in production, use Redis or database)
+const verificationCodes = new Map<string, { code: string; expires: number; orderData: any }>();
+
+function generateVerificationCode(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
 
 const s3Client = new S3Client({
   endpoint: `https://${process.env.DO_SPACES_ENDPOINT}`,
@@ -81,6 +91,84 @@ export async function registerRoutes(
   app.get("/api/admin/session", (req, res) => {
     const session = (req as any).session as SessionData;
     res.json({ isAdmin: !!session?.isAdmin });
+  });
+
+  // Send verification code to email
+  app.post("/api/orders/send-code", async (req, res) => {
+    try {
+      const { email, orderData } = req.body;
+      
+      if (!email || !orderData) {
+        return res.status(400).json({ error: "Email and order data required" });
+      }
+
+      const code = generateVerificationCode();
+      const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+      verificationCodes.set(email, { code, expires, orderData });
+
+      await resend.emails.send({
+        from: "Bale Store <onboarding@resend.dev>",
+        to: email,
+        subject: "رمز تأكيد الطلب - Bale Store Order Verification",
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; direction: rtl; text-align: right;">
+            <h1 style="color: #7c3aed;">بالة ستور - Bale Store</h1>
+            <h2>رمز تأكيد الطلب</h2>
+            <p>مرحباً ${orderData.name}،</p>
+            <p>رمز التأكيد الخاص بك هو:</p>
+            <div style="background: #f3f4f6; padding: 20px; text-align: center; border-radius: 8px; margin: 20px 0;">
+              <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #7c3aed;">${code}</span>
+            </div>
+            <p>هذا الرمز صالح لمدة 10 دقائق.</p>
+            <p style="color: #666; font-size: 14px;">إذا لم تقم بطلب هذا الرمز، يرجى تجاهل هذا البريد.</p>
+            <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+            <p style="color: #999; font-size: 12px; text-align: center;">Bale Store - بالة ستور</p>
+          </div>
+        `,
+      });
+
+      res.json({ success: true, message: "Verification code sent" });
+    } catch (error) {
+      console.error("Error sending verification code:", error);
+      res.status(500).json({ error: "Failed to send verification code" });
+    }
+  });
+
+  // Verify code and complete order
+  app.post("/api/orders/verify-code", async (req, res) => {
+    try {
+      const { email, code } = req.body;
+      
+      if (!email || !code) {
+        return res.status(400).json({ error: "Email and code required" });
+      }
+
+      const stored = verificationCodes.get(email);
+      
+      if (!stored) {
+        return res.status(400).json({ error: "No verification code found" });
+      }
+
+      if (Date.now() > stored.expires) {
+        verificationCodes.delete(email);
+        return res.status(400).json({ error: "Verification code expired" });
+      }
+
+      if (stored.code !== code) {
+        return res.status(400).json({ error: "Invalid verification code" });
+      }
+
+      // Code is valid - complete the order
+      verificationCodes.delete(email);
+      
+      // Here you would save the order to the database
+      // For now, just return success
+      res.json({ success: true, message: "Order confirmed", orderData: stored.orderData });
+    } catch (error) {
+      console.error("Error verifying code:", error);
+      res.status(500).json({ error: "Failed to verify code" });
+    }
   });
 
   app.get("/api/products", async (req, res) => {
