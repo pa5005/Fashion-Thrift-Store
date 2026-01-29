@@ -45,6 +45,21 @@ const colors = [
   { value: "#FFFF00", labelAr: "أصفر", labelEn: "Yellow" },
 ];
 
+const brands = [
+  "Adidas", "Aeropostale", "ASOS", "Balenciaga", "Banana Republic", "Bershka",
+  "Burberry", "Calvin Klein", "Chanel", "Coach", "Columbia", "Converse",
+  "Diesel", "Dior", "DKNY", "Dolce & Gabbana", "Express", "Fendi",
+  "Forever 21", "Gap", "Givenchy", "Guess", "Gucci", "H&M",
+  "Hermès", "Hollister", "Hugo Boss", "Jack & Jones", "Kiabi", "Lacoste",
+  "LC Waikiki", "Lee", "Levi's", "Louis Vuitton", "Mango", "Marc Jacobs",
+  "Massimo Dutti", "Michael Kors", "New Balance", "New Look", "Nike", "Old Navy",
+  "Only", "Prada", "Primark", "Pull & Bear", "Puma", "Ralph Lauren",
+  "Reebok", "Reserved", "River Island", "Sandro", "Shein", "Springfield",
+  "Stradivarius", "Superdry", "Ted Baker", "The North Face", "Tommy Hilfiger", "Topman",
+  "Topshop", "Under Armour", "Uniqlo", "United Colors of Benetton", "Valentino", "Vans",
+  "Versace", "Victoria's Secret", "Wrangler", "Zara", "أخرى / Other"
+];
+
 const defaultProduct: Omit<InsertProduct, "id"> = {
   name: "",
   nameAr: "",
@@ -259,13 +274,17 @@ export default function AdminPage() {
 
       <div className="space-y-2">
         <Label>{language === "ar" ? "البراند" : "Brand"}</Label>
-        <Input
-          value={data.brand || ""}
-          onChange={e => onChange("brand", e.target.value)}
-          placeholder={language === "ar" ? "مثال: Nike, Zara, H&M" : "e.g. Nike, Zara, H&M"}
-          dir="ltr"
-          data-testid="input-brand"
-        />
+        <Select value={data.brand || ""} onValueChange={v => onChange("brand", v)}>
+          <SelectTrigger data-testid="select-brand">
+            <SelectValue placeholder={language === "ar" ? "اختر البراند" : "Select brand"} />
+          </SelectTrigger>
+          <SelectContent className="max-h-[300px]">
+            <SelectItem value="">-</SelectItem>
+            {brands.map(brand => (
+              <SelectItem key={brand} value={brand}>{brand}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
