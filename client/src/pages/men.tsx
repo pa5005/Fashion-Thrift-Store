@@ -20,7 +20,7 @@ export default function MenPage() {
     queryKey: ["/api/products"],
   });
 
-  const menProducts = products.filter((p) => p.category === "men");
+  const menProducts = products.filter((p) => p.category === "men" && p.price > 0);
   const filteredProducts = activeFilter === "all" 
     ? menProducts 
     : menProducts.filter((p) => p.subCategory === activeFilter);

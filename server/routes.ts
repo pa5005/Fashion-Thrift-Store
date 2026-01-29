@@ -118,7 +118,12 @@ export async function registerRoutes(
 
   app.post("/api/products", requireAdmin, async (req, res) => {
     try {
-      const product = await storage.createProduct(req.body);
+      const productData = { ...req.body };
+      if (productData.price === 0 || productData.category === "free") {
+        productData.category = "free";
+        productData.price = 0;
+      }
+      const product = await storage.createProduct(productData);
       res.status(201).json(product);
     } catch (error) {
       console.error("Error creating product:", error);
@@ -129,7 +134,12 @@ export async function registerRoutes(
   app.put("/api/products/:id", requireAdmin, async (req, res) => {
     try {
       const id = req.params.id as string;
-      const product = await storage.updateProduct(id, req.body);
+      const productData = { ...req.body };
+      if (productData.price === 0 || productData.category === "free") {
+        productData.category = "free";
+        productData.price = 0;
+      }
+      const product = await storage.updateProduct(id, productData);
       
       if (!product) {
         return res.status(404).json({ error: "Product not found" });

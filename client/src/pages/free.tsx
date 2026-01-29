@@ -27,7 +27,7 @@ export default function FreePage() {
     queryKey: ["/api/products"],
   });
 
-  const freeProducts = products.filter((p) => p.category === "free");
+  const freeProducts = products.filter((p) => p.category === "free" || p.price === 0);
   
   const genderFilteredProducts = genderFilter === "all" 
     ? freeProducts 

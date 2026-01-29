@@ -20,7 +20,7 @@ export default function WomenPage() {
     queryKey: ["/api/products"],
   });
 
-  const womenProducts = products.filter((p) => p.category === "women");
+  const womenProducts = products.filter((p) => p.category === "women" && p.price > 0);
   const filteredProducts = activeFilter === "all" 
     ? womenProducts 
     : womenProducts.filter((p) => p.subCategory === activeFilter);
