@@ -265,23 +265,25 @@ export default function ProductDetail() {
                   : (language === "ar" ? "اشتري الآن" : "Buy Now")
                 }
               </Button>
-              <Button 
-                size="lg" 
-                variant="outline"
-                className="w-full gap-2"
-                disabled={!product.inStock}
-                onClick={() => {
-                  addToCart(product);
-                  toast({
-                    title: language === "ar" ? "تمت الإضافة للسلة" : "Added to cart",
-                    description: language === "ar" ? productName : productName,
-                  });
-                }}
-                data-testid="button-add-to-cart"
-              >
-                <ShoppingCart className="w-5 h-5" />
-                {isFree ? t.common.getFree : t.common.addToCart}
-              </Button>
+              {!isFree && (
+                <Button 
+                  size="lg" 
+                  variant="outline"
+                  className="w-full gap-2"
+                  disabled={!product.inStock}
+                  onClick={() => {
+                    addToCart(product);
+                    toast({
+                      title: language === "ar" ? "تمت الإضافة للسلة" : "Added to cart",
+                      description: language === "ar" ? productName : productName,
+                    });
+                  }}
+                  data-testid="button-add-to-cart"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {t.common.addToCart}
+                </Button>
+              )}
             </div>
 
             <Dialog open={freeCodeDialogOpen} onOpenChange={setFreeCodeDialogOpen}>
