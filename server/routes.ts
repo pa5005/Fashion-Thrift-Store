@@ -20,6 +20,11 @@ const freeCodes = new Map<string, { code: string; createdAt: number; used: boole
 const orders = new Map<string, Order>();
 let orderCounter = 1000;
 
+// Rate limiting for screenshot uploads (IP-based)
+const screenshotRateLimits = new Map<string, { count: number; resetAt: number }>();
+const SCREENSHOT_RATE_LIMIT = 3; // Max 3 uploads per hour
+const SCREENSHOT_RATE_WINDOW = 60 * 60 * 1000; // 1 hour in milliseconds
+
 function generateOrderNumber(): string {
   orderCounter++;
   return `BL${orderCounter}`;
@@ -338,6 +343,90 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error uploading image:", error);
       res.status(500).json({ error: "Failed to upload image" });
+    }
+  });
+
+  // Screenshot upload for free product codes (public endpoint)
+  const screenshotUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
+      const ext = file.originalname.toLowerCase().slice(file.originalname.lastIndexOf("."));
+      if (ALLOWED_IMAGE_TYPES.includes(file.mimetype) && ALLOWED_EXTENSIONS.includes(ext)) {
+        cb(null, true);
+      } else {
+        cb(new Error("Only image files (JPEG, PNG, GIF, WEBP) are allowed"));
+      }
+    },
+  });
+
+  app.post("/api/upload-screenshot", screenshotUpload.single("screenshot"), async (req: Request & { file?: Express.Multer.File }, res) => {
+    try {
+      // Rate limiting by IP
+      const clientIp = req.ip || req.headers["x-forwarded-for"]?.toString() || "unknown";
+      const now = Date.now();
+      
+      const rateLimit = screenshotRateLimits.get(clientIp);
+      if (rateLimit) {
+        if (now < rateLimit.resetAt) {
+          if (rateLimit.count >= SCREENSHOT_RATE_LIMIT) {
+            return res.status(429).json({ 
+              error: "Too many requests. Please try again later.",
+              errorAr: "طلبات كثيرة جداً. حاول مرة أخرى لاحقاً." 
+            });
+          }
+          rateLimit.count++;
+        } else {
+          // Reset the window
+          rateLimit.count = 1;
+          rateLimit.resetAt = now + SCREENSHOT_RATE_WINDOW;
+        }
+      } else {
+        screenshotRateLimits.set(clientIp, { count: 1, resetAt: now + SCREENSHOT_RATE_WINDOW });
+      }
+
+      const bucket = process.env.DO_SPACES_BUCKET;
+      const cdnEndpoint = process.env.DO_SPACES_CDN_ENDPOINT;
+      const spacesKey = process.env.DO_SPACES_KEY;
+      const spacesSecret = process.env.DO_SPACES_SECRET;
+
+      if (!bucket || !cdnEndpoint || !spacesKey || !spacesSecret) {
+        console.error("Missing DigitalOcean Spaces configuration");
+        return res.status(500).json({ error: "Image upload not configured" });
+      }
+
+      const file = req.file;
+      if (!file) {
+        return res.status(400).json({ error: "No screenshot file provided" });
+      }
+
+      const fileExtension = file.originalname.toLowerCase().split(".").pop() || "jpg";
+      const fileName = `screenshots/${randomUUID()}.${fileExtension}`;
+
+      const command = new PutObjectCommand({
+        Bucket: bucket,
+        Key: fileName,
+        Body: file.buffer,
+        ContentType: file.mimetype,
+        ACL: "public-read",
+      });
+
+      await s3Client.send(command);
+
+      const imageUrl = `https://${cdnEndpoint}/${fileName}`;
+
+      // Generate a free code for this user
+      const code = generateFreeCode();
+      freeCodes.set(code, { code, createdAt: Date.now(), used: false });
+
+      res.json({ 
+        imageUrl, 
+        code,
+        message: "Screenshot uploaded successfully"
+      });
+    } catch (error) {
+      console.error("Error uploading screenshot:", error);
+      res.status(500).json({ error: "Failed to upload screenshot" });
     }
   });
 

@@ -340,6 +340,31 @@ export default function ProductDetail() {
                     ) : null}
                     {language === "ar" ? "تأكيد" : "Confirm"}
                   </Button>
+                  
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">
+                        {language === "ar" ? "أو" : "or"}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <Link href={`/get-free-code?productId=${params.id}`}>
+                    <Button
+                      variant="outline"
+                      className="w-full gap-2"
+                      onClick={() => setFreeCodeDialogOpen(false)}
+                      data-testid="button-get-code"
+                    >
+                      <Gift className="w-4 h-4" />
+                      {language === "ar" 
+                        ? "ليس لديك كود؟ اضغط هنا للحصول عليه" 
+                        : "Don't have a code? Click here to get one"}
+                    </Button>
+                  </Link>
                 </div>
               </DialogContent>
             </Dialog>

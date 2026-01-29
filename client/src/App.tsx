@@ -29,6 +29,7 @@ import CookiesPolicy from "@/pages/cookies";
 import DisclaimerPage from "@/pages/disclaimer";
 import AboutPage from "@/pages/about";
 import ContactPage from "@/pages/contact";
+import GetFreeCodePage from "@/pages/get-free-code";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function PublicRouter() {
@@ -41,6 +42,7 @@ function PublicRouter() {
       <Route path="/cart" component={CartPage} />
       <Route path="/checkout" component={CheckoutPage} />
       <Route path="/product/:id" component={ProductDetail} />
+      <Route path="/get-free-code" component={GetFreeCodePage} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/terms" component={TermsConditions} />
       <Route path="/returns" component={ReturnsPolicy} />
