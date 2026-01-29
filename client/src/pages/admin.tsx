@@ -274,12 +274,12 @@ export default function AdminPage() {
 
       <div className="space-y-2">
         <Label>{language === "ar" ? "البراند" : "Brand"}</Label>
-        <Select value={data.brand || ""} onValueChange={v => onChange("brand", v)}>
+        <Select value={data.brand || "none"} onValueChange={v => onChange("brand", v === "none" ? "" : v)}>
           <SelectTrigger data-testid="select-brand">
             <SelectValue placeholder={language === "ar" ? "اختر البراند" : "Select brand"} />
           </SelectTrigger>
           <SelectContent className="max-h-[300px]">
-            <SelectItem value="">-</SelectItem>
+            <SelectItem value="none">{language === "ar" ? "بدون براند" : "No brand"}</SelectItem>
             {brands.map(brand => (
               <SelectItem key={brand} value={brand}>{brand}</SelectItem>
             ))}
