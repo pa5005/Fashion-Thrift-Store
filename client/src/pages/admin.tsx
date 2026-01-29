@@ -23,7 +23,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { 
   Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
   LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2, Download,
-  ShoppingCart, TrendingUp, Clock, Truck, CheckCircle2, XCircle, Eye, BarChart3, DollarSign, MapPin, Calendar
+  ShoppingCart, TrendingUp, Clock, Truck, CheckCircle2, XCircle, Eye, BarChart3, DollarSign, MapPin, Calendar, Sparkles
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product, InsertProduct, SubCategory, Order, OrderStatus } from "@shared/schema";
@@ -334,7 +334,114 @@ export default function AdminPage() {
   }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [brandOpen, setBrandOpen] = useState(false);
+
+    const handleAIAnalyze = async () => {
+      if (!data.imageUrl) {
+        toast({ 
+          title: language === "ar" ? "يرجى رفع صورة أولاً" : "Please upload an image first", 
+          variant: "destructive" 
+        });
+        return;
+      }
+
+      // Valid values for frontend validation
+      const validCategories = ["men", "women"];
+      const validSubCategoriesMap: Record<string, string[]> = {
+        men: ["pants", "tshirts", "shirts", "jackets"],
+        women: ["dresses", "blouses", "skirts", "pants", "jackets"],
+      };
+      const validConditions = ["excellent", "good", "fair"];
+      const validColorHexes = ["#000000", "#FFFFFF", "#1E3A5F", "#808080", "#8B4513", "#FF69B4", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+
+      setIsAnalyzing(true);
+      try {
+        const response = await apiRequest("POST", "/api/analyze-image", { imageUrl: data.imageUrl });
+        const analysis = await response.json();
+        
+        let fieldsApplied = 0;
+        
+        // Apply brand if present
+        if (analysis.brand && typeof analysis.brand === "string") {
+          onChange("brand", analysis.brand);
+          fieldsApplied++;
+        }
+        
+        // Apply category first (affects subCategory validation)
+        let appliedCategory = data.category;
+        if (analysis.category && validCategories.includes(analysis.category)) {
+          onChange("category", analysis.category);
+          appliedCategory = analysis.category;
+          fieldsApplied++;
+        }
+        
+        // Apply color only if valid
+        if (analysis.colorHex && validColorHexes.includes(analysis.colorHex)) {
+          onChange("color", analysis.colorHex);
+          fieldsApplied++;
+        }
+        if (analysis.colorAr) {
+          onChange("colorAr", analysis.colorAr);
+        }
+        
+        // Apply subCategory only if valid for the category
+        const validSubs = validSubCategoriesMap[appliedCategory] || [];
+        if (analysis.subCategory && validSubs.includes(analysis.subCategory)) {
+          onChange("subCategory", analysis.subCategory);
+          fieldsApplied++;
+        }
+        
+        // Apply condition only if valid
+        if (analysis.condition && validConditions.includes(analysis.condition)) {
+          onChange("condition", analysis.condition);
+          fieldsApplied++;
+        }
+        
+        // Apply descriptions and names
+        if (analysis.descriptionEn) {
+          onChange("description", analysis.descriptionEn);
+          fieldsApplied++;
+        }
+        if (analysis.descriptionAr) {
+          onChange("descriptionAr", analysis.descriptionAr);
+          fieldsApplied++;
+        }
+        if (analysis.suggestedNameEn) {
+          onChange("name", analysis.suggestedNameEn);
+          fieldsApplied++;
+        }
+        if (analysis.suggestedNameAr) {
+          onChange("nameAr", analysis.suggestedNameAr);
+          fieldsApplied++;
+        }
+
+        if (fieldsApplied > 0) {
+          toast({ 
+            title: language === "ar" ? "تم التحليل بنجاح!" : "Analysis complete!",
+            description: language === "ar" 
+              ? `تم ملء ${fieldsApplied} حقول تلقائياً` 
+              : `${fieldsApplied} fields auto-filled`
+          });
+        } else {
+          toast({ 
+            title: language === "ar" ? "لم يتم العثور على بيانات" : "No data found",
+            description: language === "ar" 
+              ? "لم يتمكن الذكاء الاصطناعي من تحليل الصورة" 
+              : "AI could not analyze the image",
+            variant: "destructive"
+          });
+        }
+      } catch (error) {
+        console.error("AI analysis error:", error);
+        toast({ 
+          title: language === "ar" ? "فشل التحليل" : "Analysis failed", 
+          variant: "destructive" 
+        });
+      } finally {
+        setIsAnalyzing(false);
+      }
+    };
 
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -666,20 +773,40 @@ export default function AdminPage() {
           </Button>
         </div>
         {data.imageUrl && (
-          <div className="mt-2">
+          <div className="mt-2 flex items-end gap-4">
             <img
               src={data.imageUrl}
               alt="Preview"
               className="w-24 h-24 object-cover rounded border"
               data-testid="img-preview"
             />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleAIAnalyze}
+              disabled={isAnalyzing || !data.imageUrl}
+              className="gap-2"
+              data-testid="button-ai-analyze"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {language === "ar" ? "جاري التحليل..." : "Analyzing..."}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  {language === "ar" ? "تحليل بالذكاء الاصطناعي" : "Analyze with AI"}
+                </>
+              )}
+            </Button>
           </div>
         )}
       </div>
 
       <Button 
         type="submit"
-        disabled={isSubmitting || isUploading}
+        disabled={isSubmitting || isUploading || isAnalyzing}
         className="w-full mt-4"
         data-testid="button-submit-product"
       >
