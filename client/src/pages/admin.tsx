@@ -355,27 +355,43 @@ export default function AdminPage() {
           <Label>{t.admin.price}</Label>
           <Input
             type="number"
-            value={data.price}
+            value={data.category === "free" ? 0 : data.price}
             onChange={e => onChange("price", parseFloat(e.target.value) || 0)}
             min={0}
             step={0.5}
+            disabled={data.category === "free"}
+            className={data.category === "free" ? "bg-muted" : ""}
             data-testid="input-price"
           />
+          {data.category === "free" && (
+            <p className="text-xs text-green-600">{language === "ar" ? "منتج مجاني - السعر 0" : "Free product - Price is 0"}</p>
+          )}
         </div>
         <div className="space-y-2">
           <Label>{t.admin.originalPrice}</Label>
           <Input
             type="number"
-            value={data.originalPrice || ""}
+            value={data.category === "free" ? "" : (data.originalPrice || "")}
             onChange={e => onChange("originalPrice", e.target.value ? parseFloat(e.target.value) : undefined)}
             min={0}
             step={0.5}
+            disabled={data.category === "free"}
+            className={data.category === "free" ? "bg-muted" : ""}
             data-testid="input-original-price"
           />
         </div>
         <div className="space-y-2">
           <Label>{t.admin.category}</Label>
-          <Select value={data.category} onValueChange={v => onChange("category", v)}>
+          <Select 
+            value={data.category} 
+            onValueChange={v => {
+              onChange("category", v);
+              if (v === "free") {
+                onChange("price", 0);
+                onChange("originalPrice", undefined);
+              }
+            }}
+          >
             <SelectTrigger data-testid="select-category">
               <SelectValue />
             </SelectTrigger>
