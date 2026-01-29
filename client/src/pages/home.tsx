@@ -1,16 +1,24 @@
-import { Link } from "wouter";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { ProductGrid } from "@/components/product-grid";
-import { ArrowLeft, ArrowRight, Sparkles, Truck, RefreshCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles, Truck, RefreshCcw, ShieldCheck, Search, X } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
+import { cn } from "@/lib/utils";
 import type { Product } from "@shared/schema";
 
 export default function Home() {
   const { t, language, isRTL } = useLanguage();
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
+  const [, setLocation] = useLocation();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showResults, setShowResults] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
 
   useDocumentTitle(
     language === "ar" 
@@ -26,6 +34,73 @@ export default function Home() {
   });
 
   const featuredProducts = products.slice(0, 8);
+
+  const searchResults = useMemo(() => {
+    if (!searchQuery.trim() || searchQuery.length < 2) return [];
+    
+    const query = searchQuery.toLowerCase().trim();
+    
+    return products
+      .map(product => {
+        let score = 0;
+        const name = product.name.toLowerCase();
+        const nameAr = product.nameAr.toLowerCase();
+        const brand = (product.brand || "").toLowerCase();
+        const desc = product.description.toLowerCase();
+        const descAr = product.descriptionAr.toLowerCase();
+        const category = product.category.toLowerCase();
+        
+        if (name === query || nameAr === query) score += 100;
+        else if (name.startsWith(query) || nameAr.startsWith(query)) score += 80;
+        else if (name.includes(query) || nameAr.includes(query)) score += 60;
+        
+        if (brand === query) score += 90;
+        else if (brand.startsWith(query)) score += 70;
+        else if (brand.includes(query)) score += 50;
+        
+        if (desc.includes(query) || descAr.includes(query)) score += 30;
+        
+        if (category.includes(query)) score += 20;
+        if (query === "مجاني" || query === "free") {
+          if (product.category === "free") score += 100;
+        }
+        if (query === "رجالي" || query === "men") {
+          if (product.category === "men") score += 100;
+        }
+        if (query === "نسائي" || query === "women") {
+          if (product.category === "women") score += 100;
+        }
+        
+        return { product, score };
+      })
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map(item => item.product);
+  }, [searchQuery, products]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowResults(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleProductClick = (productId: string) => {
+    setShowResults(false);
+    setSearchQuery("");
+    setLocation(`/product/${productId}`);
+  };
+
+  const getCategoryLabel = (category: string) => {
+    if (category === "men") return t.nav.men;
+    if (category === "women") return t.nav.women;
+    if (category === "free") return t.nav.free;
+    return category;
+  };
 
   const categories = [
     {
@@ -92,7 +167,7 @@ export default function Home() {
             <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
               {t.hero.subtitle}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
               <Link href="/men">
                 <Button size="lg" className="w-full sm:w-auto gap-2" data-testid="button-shop-now">
                   {t.hero.shopNow}
@@ -104,6 +179,86 @@ export default function Home() {
                   {t.hero.freeSection}
                 </Button>
               </Link>
+            </div>
+
+            <div ref={searchRef} className="relative max-w-lg mx-auto">
+              <div className="relative">
+                <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowResults(true);
+                  }}
+                  onFocus={() => setShowResults(true)}
+                  placeholder={language === "ar" ? "ابحث عن منتج، براند، أو قسم..." : "Search for product, brand, or category..."}
+                  className="ps-12 pe-10 h-12 text-base rounded-full bg-background/80 backdrop-blur border-2 focus:border-primary"
+                  data-testid="input-smart-search"
+                />
+                {searchQuery && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute end-2 top-1/2 -translate-y-1/2 h-8 w-8"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setShowResults(false);
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+
+              {showResults && searchQuery.length >= 2 && (
+                <Card className="absolute top-full mt-2 w-full z-50 shadow-xl border-2">
+                  <CardContent className="p-2">
+                    {searchResults.length > 0 ? (
+                      <div className="space-y-1">
+                        {searchResults.map((product) => (
+                          <div
+                            key={product.id}
+                            onClick={() => handleProductClick(product.id)}
+                            className="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-muted transition-colors"
+                            data-testid={`search-result-${product.id}`}
+                          >
+                            <img
+                              src={product.imageUrl}
+                              alt={language === "ar" ? product.nameAr : product.name}
+                              className="w-12 h-12 rounded object-cover"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium truncate">
+                                {language === "ar" ? product.nameAr : product.name}
+                              </p>
+                              <div className="flex items-center gap-2 text-sm">
+                                {product.brand && (
+                                  <span className="text-primary font-medium">{product.brand}</span>
+                                )}
+                                <Badge variant="outline" className="text-xs">
+                                  {getCategoryLabel(product.category)}
+                                </Badge>
+                              </div>
+                            </div>
+                            <div className="text-end">
+                              {product.category === "free" ? (
+                                <span className="text-green-600 font-bold">{t.common.free}</span>
+                              ) : (
+                                <span className="font-bold">{product.price} {t.common.currency}</span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-center text-muted-foreground py-4">
+                        {language === "ar" ? "لا توجد نتائج" : "No results found"}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </div>
         </div>
