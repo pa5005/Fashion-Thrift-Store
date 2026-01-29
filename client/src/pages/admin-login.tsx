@@ -136,7 +136,7 @@ export default function AdminLogin() {
       </div>
       
       <div className="text-center py-4 text-sm text-muted-foreground">
-        © 2024 {t.common.storeName}. {t.footer.rights}
+        © 2026 {t.common.storeName}. {t.footer.rights}
       </div>
     </div>
   );

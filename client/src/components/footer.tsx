@@ -139,7 +139,7 @@ export function Footer() {
 
         <div className="border-t mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            © 2024 {isArabic ? "بالة ستور" : "Bale Store"}. {isArabic ? "جميع الحقوق محفوظة" : "All rights reserved"}.
+            © 2026 {isArabic ? "بالة ستور" : "Bale Store"}. {isArabic ? "جميع الحقوق محفوظة" : "All rights reserved"}.
           </p>
           <p className="text-sm text-muted-foreground flex items-center gap-1">
             <Heart className="w-4 h-4 text-accent fill-accent" />
