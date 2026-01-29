@@ -18,6 +18,7 @@ Bale Store is a bilingual (Arabic/English) e-commerce web application for sellin
 - **Free Products**: Special codes required for free items, codes persist until order completion
 - **Orders Management**: Admin page for viewing, filtering, and managing orders with status updates
 - **Sales Analytics**: Admin dashboard with revenue stats, daily sales chart, top products/cities
+- **Mobile-First Design**: Bottom navigation bar with glass morphism, 44px+ touch targets, smooth animations, optimized layouts for all pages
 
 ## User Preferences
 
