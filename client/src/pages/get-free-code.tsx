@@ -169,8 +169,8 @@ export default function GetFreeCodePage() {
               </CardTitle>
               <CardDescription>
                 {language === "ar"
-                  ? "شارك رسالتنا مع 10 من أصدقائك على واتساب للحصول على كود المنتج المجاني"
-                  : "Share our message with 10 friends on WhatsApp to get your free product code"}
+                  ? "شارك رسالتنا مع 8 من أصدقائك على واتساب للحصول على كود المنتج المجاني"
+                  : "Share our message with 8 friends on WhatsApp to get your free product code"}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -195,16 +195,16 @@ export default function GetFreeCodePage() {
                     <span className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm font-bold shrink-0">2</span>
                     <span>
                       {language === "ar"
-                        ? "أرسل الرسالة إلى 10 أصدقاء على الأقل"
-                        : "Send the message to at least 10 friends"}
+                        ? "أرسل الرسالة إلى 8 أصدقاء على الأقل"
+                        : "Send the message to at least 8 friends"}
                     </span>
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm font-bold shrink-0">3</span>
                     <span>
                       {language === "ar"
-                        ? "خذ سكرين شوت يظهر أنك شاركت مع 10 أصدقاء"
-                        : "Take a screenshot showing you shared with 10 friends"}
+                        ? "خذ سكرين شوت يظهر أنك شاركت مع 8 أصدقاء"
+                        : "Take a screenshot showing you shared with 8 friends"}
                     </span>
                   </li>
                 </ul>
@@ -244,11 +244,30 @@ export default function GetFreeCodePage() {
               </CardTitle>
               <CardDescription>
                 {language === "ar"
-                  ? "ارفع صورة تثبت أنك شاركت الرسالة مع 10 أصدقاء على واتساب"
-                  : "Upload a screenshot proving you shared the message with 10 friends on WhatsApp"}
+                  ? "ارفع صورة تثبت أنك شاركت الرسالة مع 8 أصدقاء على واتساب"
+                  : "Upload a screenshot proving you shared the message with 8 friends on WhatsApp"}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              <div className="bg-muted/30 p-4 rounded-lg">
+                <p className="text-sm font-medium mb-3 text-center">
+                  {language === "ar" ? "مثال على السكرين شوت المطلوب:" : "Example of required screenshot:"}
+                </p>
+                <div className="flex justify-center">
+                  <img 
+                    src="/images/example-screenshot.png" 
+                    alt={language === "ar" ? "مثال على سكرين شوت واتساب" : "WhatsApp screenshot example"}
+                    className="max-h-64 rounded-lg border shadow-sm"
+                    data-testid="img-example-screenshot"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground text-center mt-2">
+                  {language === "ar" 
+                    ? "يجب أن يظهر أنك أرسلت الرسالة إلى 8 أصدقاء على الأقل" 
+                    : "Must show you sent the message to at least 8 friends"}
+                </p>
+              </div>
+
               <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-emerald-500 transition-colors">
                 <input
                   ref={fileInputRef}
