@@ -22,6 +22,7 @@ export default function CheckoutPage() {
 
   const [formData, setFormData] = useState({
     name: "",
+    email: "",
     phone: "",
     city: "",
     address: "",
@@ -41,7 +42,7 @@ export default function CheckoutPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.phone || !formData.city || !formData.address) {
+    if (!formData.name || !formData.email || !formData.phone || !formData.city || !formData.address) {
       toast({
         title: language === "ar" ? "خطأ" : "Error",
         description: language === "ar" ? "يرجى ملء جميع الحقول المطلوبة" : "Please fill all required fields",
@@ -119,16 +120,28 @@ export default function CheckoutPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="phone">{language === "ar" ? "رقم الهاتف *" : "Phone Number *"}</Label>
+                      <Label htmlFor="email">{language === "ar" ? "البريد الإلكتروني *" : "Email *"}</Label>
                       <Input
-                        id="phone"
-                        type="tel"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder={language === "ar" ? "07XXXXXXXX" : "07XXXXXXXX"}
-                        data-testid="input-phone"
+                        id="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        placeholder={language === "ar" ? "example@email.com" : "example@email.com"}
+                        data-testid="input-email"
                       />
                     </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">{language === "ar" ? "رقم الهاتف *" : "Phone Number *"}</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder={language === "ar" ? "07XXXXXXXX" : "07XXXXXXXX"}
+                      data-testid="input-phone"
+                    />
                   </div>
 
                   <div className="space-y-2">
