@@ -34,7 +34,7 @@ const subCategoriesByCategory = {
   free: ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "accessories"],
 };
 
-const sizes = ["XS", "S", "M", "L", "XL", "XXL"];
+const sizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
 const conditions = ["excellent", "good", "fair"] as const;
 const colors = [
   { value: "#000000", labelAr: "أسود", labelEn: "Black" },
