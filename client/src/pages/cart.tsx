@@ -149,12 +149,12 @@ export default function CartPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">{language === "ar" ? "الشحن" : "Shipping"}</span>
-                  <span className="font-medium text-green-600">{language === "ar" ? "مجاني" : "Free"}</span>
+                  <span className="font-medium">2 {t.common.currency}</span>
                 </div>
                 <div className="border-t pt-4">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{language === "ar" ? "المجموع" : "Total"}</span>
-                    <span className="text-xl font-bold text-primary">{totalPrice} {t.common.currency}</span>
+                    <span className="text-xl font-bold text-primary">{totalPrice + 2} {t.common.currency}</span>
                   </div>
                 </div>
                 <Button className="w-full" size="lg" data-testid="button-checkout">
