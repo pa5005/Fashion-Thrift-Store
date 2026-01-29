@@ -12,7 +12,7 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
           <div className="sm:col-span-2 lg:col-span-1">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <img src="/logo.png" alt="Bale Store" className="h-10 w-10 object-contain" />
+              <img src="/logo.png" alt="Bale Store" className="h-14 w-14 object-contain" />
               <span className="text-2xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent">
                 {isArabic ? "بالة ستور" : "Bale Store"}
               </span>
