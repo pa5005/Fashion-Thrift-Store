@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -22,62 +22,31 @@ export type SubCategory = "pants" | "tshirts" | "shirts" | "jackets" | "dresses"
 
 export type ForGender = "men" | "women";
 
-export interface Product {
-  id: string;
-  name: string;
-  nameAr: string;
-  brand?: string;
-  description: string;
-  descriptionAr: string;
-  price: number;
-  originalPrice?: number;
-  category: Category;
-  subCategory: SubCategory;
-  forGender?: ForGender;
-  size: string;
-  color: string;
-  colorAr: string;
-  imageUrl: string;
-  inStock: boolean;
-  condition: "excellent" | "good" | "fair";
-}
+export const products = pgTable("products", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  nameAr: text("name_ar").notNull(),
+  brand: text("brand"),
+  description: text("description").notNull(),
+  descriptionAr: text("description_ar").notNull(),
+  price: real("price").notNull().default(0),
+  originalPrice: real("original_price"),
+  category: text("category").notNull(),
+  subCategory: text("sub_category").notNull(),
+  forGender: text("for_gender"),
+  size: text("size").notNull(),
+  color: text("color").notNull(),
+  colorAr: text("color_ar").notNull(),
+  imageUrl: text("image_url").notNull(),
+  inStock: boolean("in_stock").notNull().default(true),
+  condition: text("condition").notNull().default("good"),
+});
 
-export interface InsertProduct {
-  name: string;
-  nameAr: string;
-  brand?: string;
-  description: string;
-  descriptionAr: string;
-  price: number;
-  originalPrice?: number;
-  category: Category;
-  subCategory: SubCategory;
-  forGender?: ForGender;
-  size: string;
-  color: string;
-  colorAr: string;
-  imageUrl: string;
-  inStock: boolean;
-  condition: "excellent" | "good" | "fair";
-}
+export type Product = typeof products.$inferSelect;
+export type InsertProduct = typeof products.$inferInsert;
 
-export const insertProductSchema = z.object({
-  name: z.string().min(1),
-  nameAr: z.string().min(1),
-  brand: z.string().optional(),
-  description: z.string().min(1),
-  descriptionAr: z.string().min(1),
-  price: z.number().min(0),
-  originalPrice: z.number().optional(),
-  category: z.enum(["men", "women", "free"]),
-  subCategory: z.enum(["pants", "tshirts", "shirts", "jackets", "dresses", "skirts", "blouses", "accessories"]),
-  forGender: z.enum(["men", "women"]).optional(),
-  size: z.string().min(1),
-  color: z.string().min(1),
-  colorAr: z.string().min(1),
-  imageUrl: z.string().url(),
-  inStock: z.boolean(),
-  condition: z.enum(["excellent", "good", "fair"]),
+export const insertProductSchema = createInsertSchema(products).omit({
+  id: true,
 });
 
 // Order types
