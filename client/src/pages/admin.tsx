@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -19,7 +19,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
 import { 
   Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
-  LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight
+  LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product, InsertProduct, SubCategory } from "@shared/schema";
@@ -191,7 +191,47 @@ export default function AdminPage() {
     onSubmit: () => void;
     isSubmitting: boolean;
     submitLabel: string;
-  }) => (
+  }) => {
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isUploading, setIsUploading] = useState(false);
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      setIsUploading(true);
+      try {
+        const formData = new FormData();
+        formData.append("image", file);
+
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          throw new Error("Upload failed");
+        }
+
+        const result = await response.json();
+        onChange("imageUrl", result.url);
+        toast({ title: language === "ar" ? "تم رفع الصورة بنجاح" : "Image uploaded successfully" });
+      } catch (error) {
+        console.error("Upload error:", error);
+        toast({ 
+          title: language === "ar" ? "فشل رفع الصورة" : "Image upload failed", 
+          variant: "destructive" 
+        });
+      } finally {
+        setIsUploading(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    };
+
+    return (
     <div className="grid gap-4 py-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
@@ -356,18 +396,52 @@ export default function AdminPage() {
 
       <div className="space-y-2">
         <Label>{t.admin.imageUrl}</Label>
-        <Input
-          value={data.imageUrl}
-          onChange={e => onChange("imageUrl", e.target.value)}
-          placeholder="https://..."
-          dir="ltr"
-          data-testid="input-image-url"
-        />
+        <div className="flex gap-2">
+          <Input
+            value={data.imageUrl}
+            onChange={e => onChange("imageUrl", e.target.value)}
+            placeholder="https://..."
+            dir="ltr"
+            className="flex-1"
+            data-testid="input-image-url"
+          />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+            data-testid="input-image-file"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            data-testid="button-upload-image"
+          >
+            {isUploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+        {data.imageUrl && (
+          <div className="mt-2">
+            <img
+              src={data.imageUrl}
+              alt="Preview"
+              className="w-24 h-24 object-cover rounded border"
+              data-testid="img-preview"
+            />
+          </div>
+        )}
       </div>
 
       <Button 
         onClick={onSubmit} 
-        disabled={isSubmitting}
+        disabled={isSubmitting || isUploading}
         className="w-full mt-4"
         data-testid="button-submit-product"
       >
@@ -375,6 +449,7 @@ export default function AdminPage() {
       </Button>
     </div>
   );
+  }
 
   const DashboardContent = () => (
     <div className="space-y-6">

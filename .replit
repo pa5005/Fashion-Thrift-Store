@@ -41,6 +41,6 @@ waitForPort = 5000
 [userenv]
 
 [userenv.shared]
-DO_SPACES_BUCKET = "allbuckets-1769685422369"
+DO_SPACES_BUCKET = "cryptoimage"
 DO_SPACES_ENDPOINT = "nyc3.digitaloceanspaces.com"
 DO_SPACES_CDN_ENDPOINT = "cryptoimage.nyc3.digitaloceanspaces.com"
