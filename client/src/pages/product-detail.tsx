@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, MessageCircle } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
+import { useCart } from "@/contexts/cart-context";
+import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@shared/schema";
 
 const conditionColors = {
@@ -18,6 +20,8 @@ const conditionColors = {
 export default function ProductDetail() {
   const params = useParams<{ id: string }>();
   const { t, language, isRTL } = useLanguage();
+  const { addToCart } = useCart();
+  const { toast } = useToast();
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
   
   const { data: products = [], isLoading } = useQuery<Product[]>({
@@ -205,14 +209,17 @@ export default function ProductDetail() {
                 size="lg" 
                 className="flex-1 gap-2"
                 disabled={!product.inStock}
+                onClick={() => {
+                  addToCart(product);
+                  toast({
+                    title: language === "ar" ? "تمت الإضافة للسلة" : "Added to cart",
+                    description: language === "ar" ? productName : productName,
+                  });
+                }}
                 data-testid="button-add-to-cart"
               >
                 <ShoppingCart className="w-5 h-5" />
                 {isFree ? t.common.getFree : t.common.addToCart}
-              </Button>
-              <Button size="lg" variant="outline" className="gap-2" data-testid="button-contact">
-                <MessageCircle className="w-5 h-5" />
-                {t.productDetail.contactWhatsapp}
               </Button>
             </div>
 

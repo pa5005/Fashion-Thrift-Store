@@ -1,9 +1,11 @@
 import { Link, useLocation } from "wouter";
-import { ShoppingBag, Menu, X } from "lucide-react";
+import { ShoppingBag, ShoppingCart, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "./theme-toggle";
 import { LanguageToggle } from "./language-toggle";
 import { useLanguage } from "@/contexts/language-context";
+import { useCart } from "@/contexts/cart-context";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +13,7 @@ export function Header() {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useLanguage();
+  const { totalItems } = useCart();
 
   const navLinks = [
     { href: "/", label: t.nav.home },
@@ -48,6 +51,19 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              data-testid="button-cart"
+            >
+              <ShoppingCart className="h-5 w-5" />
+              {totalItems > 0 && (
+                <Badge className="absolute -top-1 -end-1 h-5 min-w-[1.25rem] px-1 text-xs flex items-center justify-center">
+                  {totalItems}
+                </Badge>
+              )}
+            </Button>
             <LanguageToggle />
             <ThemeToggle />
             <Button

@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/contexts/language-context";
 import { AdminProvider, useAdmin } from "@/contexts/admin-context";
+import { CartProvider } from "@/contexts/cart-context";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import NotFound from "@/pages/not-found";
@@ -74,10 +75,12 @@ function App() {
       <LanguageProvider>
         <ThemeProvider>
           <AdminProvider>
-            <TooltipProvider>
-              <AppContent />
-              <Toaster />
-            </TooltipProvider>
+            <CartProvider>
+              <TooltipProvider>
+                <AppContent />
+                <Toaster />
+              </TooltipProvider>
+            </CartProvider>
           </AdminProvider>
         </ThemeProvider>
       </LanguageProvider>
