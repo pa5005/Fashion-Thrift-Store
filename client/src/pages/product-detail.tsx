@@ -140,28 +140,28 @@ export default function ProductDetail() {
   const categoryPath = `/${product.category}`;
 
   return (
-    <div className="min-h-screen py-8">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
-          <Link href="/" className="hover:text-primary transition-colors">{t.nav.home}</Link>
-          <Arrow className="w-4 h-4" />
-          <Link href={categoryPath} className="hover:text-primary transition-colors">
+    <div className="min-h-screen py-6 md:py-8 scroll-smooth">
+      <div className="container mx-auto px-4 sm:px-6">
+        <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground mb-6 md:mb-8 overflow-x-auto pb-2">
+          <Link href="/" className="hover:text-primary transition-colors whitespace-nowrap">{t.nav.home}</Link>
+          <Arrow className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+          <Link href={categoryPath} className="hover:text-primary transition-colors whitespace-nowrap">
             {t.nav[product.category as keyof typeof t.nav]}
           </Link>
-          <Arrow className="w-4 h-4" />
-          <span className="text-foreground">{productName}</span>
+          <Arrow className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+          <span className="text-foreground truncate">{productName}</span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12">
           <div className="relative">
-            <div className="aspect-[3/4] rounded-lg overflow-hidden bg-muted">
+            <div className="aspect-square sm:aspect-[3/4] rounded-lg overflow-hidden bg-muted">
               <img
                 src={product.imageUrl}
                 alt={productName}
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="absolute top-4 right-4 flex flex-col gap-2">
+            <div className="absolute top-3 right-3 sm:top-4 sm:right-4 flex flex-col gap-2">
               {isFree && (
                 <Badge className="bg-accent text-accent-foreground text-base px-4 py-1">
                   {t.common.freeLabel}
@@ -176,29 +176,29 @@ export default function ProductDetail() {
           </div>
 
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <Badge variant="outline">{t.nav[product.category as keyof typeof t.nav]}</Badge>
-              <Badge variant="outline">{t.subCategories[product.subCategory as keyof typeof t.subCategories]}</Badge>
+            <div className="flex items-center gap-2 mb-3 sm:mb-4 flex-wrap">
+              <Badge variant="outline" className="text-xs sm:text-sm">{t.nav[product.category as keyof typeof t.nav]}</Badge>
+              <Badge variant="outline" className="text-xs sm:text-sm">{t.subCategories[product.subCategory as keyof typeof t.subCategories]}</Badge>
             </div>
 
-            <h1 className="text-3xl md:text-4xl font-bold mb-4" data-testid="text-product-name">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4" data-testid="text-product-name">
               {productName}
             </h1>
 
-            <p className="text-lg text-muted-foreground mb-6">
+            <p className="text-base sm:text-lg text-muted-foreground mb-4 sm:mb-6">
               {productDesc}
             </p>
 
-            <div className="flex items-center gap-4 mb-6">
+            <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6 flex-wrap">
               {isFree ? (
-                <span className="text-4xl font-bold text-accent">{t.common.free}</span>
+                <span className="text-3xl sm:text-4xl font-bold text-accent">{t.common.free}</span>
               ) : (
                 <>
-                  <span className="text-4xl font-bold text-primary" data-testid="text-product-price">
+                  <span className="text-3xl sm:text-4xl font-bold text-primary" data-testid="text-product-price">
                     {product.price} {t.common.currency}
                   </span>
                   {hasDiscount && (
-                    <span className="text-xl text-muted-foreground line-through">
+                    <span className="text-lg sm:text-xl text-muted-foreground line-through">
                       {product.originalPrice} {t.common.currency}
                     </span>
                   )}
@@ -206,8 +206,8 @@ export default function ProductDetail() {
               )}
             </div>
 
-            <Card className="mb-6 border-card-border">
-              <CardContent className="p-4 grid grid-cols-2 gap-4">
+            <Card className="mb-4 sm:mb-6 border-card-border">
+              <CardContent className="p-3 sm:p-4 grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">{t.common.size}</p>
                   <Badge variant="secondary" className="text-base">
@@ -246,10 +246,10 @@ export default function ProductDetail() {
               </CardContent>
             </Card>
 
-            <div className="flex flex-col gap-3 mb-6">
+            <div className="flex flex-col gap-3 mb-4 sm:mb-6">
               <Button 
                 size="lg" 
-                className="w-full gap-2"
+                className="w-full gap-2 min-h-[52px] text-base"
                 disabled={!product.inStock}
                 onClick={() => {
                   if (isFree) {
@@ -279,7 +279,7 @@ export default function ProductDetail() {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="w-full gap-2"
+                  className="w-full gap-2 min-h-[52px] text-base"
                   disabled={!product.inStock}
                   onClick={() => {
                     addToCart(product);
@@ -344,14 +344,14 @@ export default function ProductDetail() {
               </DialogContent>
             </Dialog>
 
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" className="gap-2" data-testid="button-favorite">
+            <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
+              <Button variant="ghost" size="sm" className="gap-2 min-h-[44px]" data-testid="button-favorite">
                 <Heart className="w-4 h-4" />
-                {t.productDetail.addToFavorites}
+                <span className="text-sm">{t.productDetail.addToFavorites}</span>
               </Button>
-              <Button variant="ghost" size="sm" className="gap-2" data-testid="button-share">
+              <Button variant="ghost" size="sm" className="gap-2 min-h-[44px]" data-testid="button-share">
                 <Share2 className="w-4 h-4" />
-                {t.productDetail.shareProduct}
+                <span className="text-sm">{t.productDetail.shareProduct}</span>
               </Button>
             </div>
           </div>

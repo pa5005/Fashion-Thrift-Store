@@ -279,90 +279,96 @@ export default function CheckoutPage() {
   const total = totalPrice + shippingCost;
 
   return (
-    <div className="min-h-screen py-8">
-      <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold mb-8">{language === "ar" ? "إتمام الطلب" : "Checkout"}</h1>
+    <div className="min-h-screen py-6 md:py-8">
+      <div className="container mx-auto px-4 sm:px-6">
+        <h1 className="text-2xl sm:text-3xl font-bold mb-6 md:mb-8">{language === "ar" ? "إتمام الطلب" : "Checkout"}</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 order-2 lg:order-1">
             <Card className="border-card-border">
-              <CardHeader>
-                <CardTitle>{language === "ar" ? "معلومات التوصيل" : "Delivery Information"}</CardTitle>
+              <CardHeader className="pb-4 sm:pb-6">
+                <CardTitle className="text-lg sm:text-xl">{language === "ar" ? "معلومات التوصيل" : "Delivery Information"}</CardTitle>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+                  <div className="grid grid-cols-1 gap-4 sm:gap-5">
                     <div className="space-y-2">
-                      <Label htmlFor="name">{language === "ar" ? "الاسم الكامل *" : "Full Name *"}</Label>
+                      <Label htmlFor="name" className="text-sm sm:text-base">{language === "ar" ? "الاسم الكامل *" : "Full Name *"}</Label>
                       <Input
                         id="name"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder={language === "ar" ? "أدخل اسمك" : "Enter your name"}
+                        className="h-12 text-base"
                         data-testid="input-name"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="email">{language === "ar" ? "البريد الإلكتروني *" : "Email *"}</Label>
+                      <Label htmlFor="email" className="text-sm sm:text-base">{language === "ar" ? "البريد الإلكتروني *" : "Email *"}</Label>
                       <Input
                         id="email"
                         type="email"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder={language === "ar" ? "example@email.com" : "example@email.com"}
+                        className="h-12 text-base"
                         data-testid="input-email"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="phone">{language === "ar" ? "رقم الهاتف *" : "Phone Number *"}</Label>
+                    <Label htmlFor="phone" className="text-sm sm:text-base">{language === "ar" ? "رقم الهاتف *" : "Phone Number *"}</Label>
                     <Input
                       id="phone"
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       placeholder={language === "ar" ? "07XXXXXXXX" : "07XXXXXXXX"}
+                      className="h-12 text-base"
                       data-testid="input-phone"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="city">{language === "ar" ? "المدينة *" : "City *"}</Label>
+                    <Label htmlFor="city" className="text-sm sm:text-base">{language === "ar" ? "المدينة *" : "City *"}</Label>
                     <Input
                       id="city"
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                       placeholder={language === "ar" ? "مثال: عمان" : "e.g., Amman"}
+                      className="h-12 text-base"
                       data-testid="input-city"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="address">{language === "ar" ? "العنوان التفصيلي *" : "Detailed Address *"}</Label>
+                    <Label htmlFor="address" className="text-sm sm:text-base">{language === "ar" ? "العنوان التفصيلي *" : "Detailed Address *"}</Label>
                     <Textarea
                       id="address"
                       value={formData.address}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                       placeholder={language === "ar" ? "الحي، الشارع، رقم البناية..." : "District, street, building number..."}
+                      className="min-h-[100px] text-base"
                       data-testid="input-address"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="notes">{language === "ar" ? "ملاحظات إضافية" : "Additional Notes"}</Label>
+                    <Label htmlFor="notes" className="text-sm sm:text-base">{language === "ar" ? "ملاحظات إضافية" : "Additional Notes"}</Label>
                     <Textarea
                       id="notes"
                       value={formData.notes}
                       onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                       placeholder={language === "ar" ? "أي ملاحظات للتوصيل..." : "Any delivery notes..."}
+                      className="min-h-[80px] text-base"
                       data-testid="input-notes"
                     />
                   </div>
 
                   <Button 
                     type="submit" 
-                    className="w-full" 
+                    className="w-full min-h-[52px] text-base" 
                     size="lg" 
                     disabled={isSubmitting}
                     data-testid="button-submit-order"
@@ -376,40 +382,40 @@ export default function CheckoutPage() {
             </Card>
           </div>
 
-          <div>
-            <Card className="border-card-border sticky top-24">
-              <CardHeader>
-                <CardTitle>{language === "ar" ? "ملخص الطلب" : "Order Summary"}</CardTitle>
+          <div className="order-1 lg:order-2 lg:sticky lg:top-24 lg:self-start">
+            <Card className="border-card-border">
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-lg sm:text-xl">{language === "ar" ? "ملخص الطلب" : "Order Summary"}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2 max-h-48 overflow-y-auto">
+              <CardContent className="space-y-3 sm:space-y-4">
+                <div className="space-y-2 max-h-32 sm:max-h-48 overflow-y-auto">
                   {items.map(({ product }) => (
-                    <div key={product.id} className="flex items-center justify-between text-sm">
+                    <div key={product.id} className="flex items-center justify-between text-sm py-1">
                       <span className="truncate flex-1">
                         {language === "ar" ? product.nameAr : product.name}
                       </span>
-                      <span className="font-medium ms-2">
+                      <span className="font-medium ms-2 flex-shrink-0">
                         {product.price} {t.common.currency}
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className="border-t pt-4 space-y-2">
-                  <div className="flex items-center justify-between">
+                <div className="border-t pt-3 sm:pt-4 space-y-2">
+                  <div className="flex items-center justify-between text-sm sm:text-base">
                     <span className="text-muted-foreground">{language === "ar" ? "المجموع الفرعي" : "Subtotal"}</span>
                     <span className="font-medium">{totalPrice} {t.common.currency}</span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between text-sm sm:text-base">
                     <span className="text-muted-foreground">{language === "ar" ? "الشحن" : "Shipping"}</span>
                     <span className="font-medium">{shippingCost} {t.common.currency}</span>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t">
                     <span className="font-semibold">{language === "ar" ? "المجموع" : "Total"}</span>
-                    <span className="text-xl font-bold text-primary">{total} {t.common.currency}</span>
+                    <span className="text-lg sm:text-xl font-bold text-primary">{total} {t.common.currency}</span>
                   </div>
                 </div>
                 <Link href="/cart">
-                  <Button variant="outline" className="w-full gap-2">
+                  <Button variant="outline" className="w-full gap-2 min-h-[44px]">
                     {language === "ar" ? "تعديل السلة" : "Edit Cart"}
                   </Button>
                 </Link>

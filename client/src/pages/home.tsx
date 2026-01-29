@@ -151,31 +151,31 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      <section className="relative bg-gradient-to-br from-primary/5 via-background to-accent/5 py-16 md:py-24">
+      <section className="relative bg-gradient-to-br from-primary/5 via-background to-accent/5 py-12 md:py-24">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
-        <div className="container mx-auto px-4 relative">
+        <div className="container mx-auto px-4 sm:px-6 relative">
           <div className="max-w-3xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium mb-6">
-              <Sparkles className="w-4 h-4" />
+            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-medium mb-4 md:mb-6">
+              <Sparkles className="w-3 h-3 sm:w-4 sm:h-4" />
               <span>{t.features.quality}</span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold mb-4 md:mb-6 leading-tight">
               <span className="bg-gradient-to-l from-primary via-primary to-accent bg-clip-text text-transparent">
                 {t.hero.title}
               </span>
             </h1>
-            <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
+            <p className="text-base md:text-lg text-muted-foreground mb-6 md:mb-8 max-w-xl mx-auto px-2">
               {t.hero.subtitle}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-6 md:mb-8 px-2">
               <Link href="/men">
-                <Button size="lg" className="w-full sm:w-auto gap-2" data-testid="button-shop-now">
+                <Button size="lg" className="w-full sm:w-auto gap-2 min-h-[48px] sm:min-h-[44px]" data-testid="button-shop-now">
                   {t.hero.shopNow}
                   <Arrow className="w-4 h-4" />
                 </Button>
               </Link>
               <Link href="/free">
-                <Button size="lg" variant="outline" className="w-full sm:w-auto" data-testid="button-free-section">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px]" data-testid="button-free-section">
                   {t.hero.freeSection}
                 </Button>
               </Link>
@@ -212,21 +212,21 @@ export default function Home() {
               </div>
 
               {showResults && searchQuery.length >= 2 && (
-                <div className="absolute top-full mt-2 w-full z-[9999] bg-background rounded-xl shadow-2xl border-2 border-primary/20">
-                  <div className="p-3">
+                <div className="absolute top-full mt-2 w-full z-[9999] bg-background rounded-xl shadow-2xl border-2 border-primary/20 max-h-[70vh] overflow-y-auto">
+                  <div className="p-2 sm:p-3">
                     {searchResults.length > 0 ? (
                       <div className="space-y-1">
                         {searchResults.map((product) => (
                           <div
                             key={product.id}
                             onClick={() => handleProductClick(product.id)}
-                            className="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-muted transition-colors"
+                            className="flex items-center gap-3 p-3 sm:p-2 rounded-lg cursor-pointer hover:bg-muted active:bg-muted/80 transition-colors min-h-[56px]"
                             data-testid={`search-result-${product.id}`}
                           >
                             <img
                               src={product.imageUrl}
                               alt={language === "ar" ? product.nameAr : product.name}
-                              className="w-12 h-12 rounded object-cover"
+                              className="w-14 h-14 sm:w-12 sm:h-12 rounded object-cover flex-shrink-0"
                             />
                             <div className="flex-1 min-w-0">
                               <p className="font-medium truncate">
@@ -264,23 +264,23 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-12 md:py-16">
-        <div className="container mx-auto px-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">{t.categories.title}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <section className="py-10 md:py-16">
+        <div className="container mx-auto px-4 sm:px-6">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-center mb-6 md:mb-8">{t.categories.title}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
             {categories.map((category) => (
               <Link key={category.id} href={category.href}>
                 <Card 
-                  className="group overflow-visible cursor-pointer hover-elevate border-card-border"
+                  className="group overflow-visible cursor-pointer hover-elevate active:scale-[0.98] border-card-border transition-all duration-200"
                   data-testid={`card-category-${category.id}`}
                 >
                   <CardContent className="p-0">
-                    <div className={`bg-gradient-to-br ${category.gradient} p-8 text-white rounded-t-md`}>
-                      <h3 className="text-2xl font-bold mb-2">{category.title}</h3>
-                      <p className="text-white/90">{category.description}</p>
+                    <div className={`bg-gradient-to-br ${category.gradient} p-6 sm:p-8 text-white rounded-t-md`}>
+                      <h3 className="text-xl sm:text-2xl font-bold mb-1 sm:mb-2">{category.title}</h3>
+                      <p className="text-white/90 text-sm sm:text-base">{category.description}</p>
                     </div>
-                    <div className="p-4 flex items-center justify-between">
-                      <span className="font-medium">{t.common.viewDetails}</span>
+                    <div className="p-3 sm:p-4 flex items-center justify-between gap-2 min-h-[48px]">
+                      <span className="font-medium text-sm sm:text-base">{t.common.viewDetails}</span>
                       <Arrow className="w-5 h-5 text-primary transition-transform group-hover:-translate-x-1 rtl:group-hover:translate-x-1" />
                     </div>
                   </CardContent>
@@ -291,10 +291,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-12 md:py-16 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-            <h2 className="text-2xl md:text-3xl font-bold">{t.featured.title}</h2>
+      <section className="py-10 md:py-16 bg-muted/30">
+        <div className="container mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between mb-6 md:mb-8 flex-wrap gap-3">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold">{t.featured.title}</h2>
             <Link href="/men">
               <Button variant="ghost" className="gap-2" data-testid="link-view-all">
                 {t.featured.viewAll}
@@ -306,18 +306,18 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-12 md:py-16">
-        <div className="container mx-auto px-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">{t.features.title}</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <section className="py-10 md:py-16">
+        <div className="container mx-auto px-4 sm:px-6">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-center mb-6 md:mb-8">{t.features.title}</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
             {features.map((feature, index) => (
               <Card key={index} className="text-center border-card-border">
-                <CardContent className="p-6">
-                  <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
-                    <feature.icon className="w-7 h-7 text-primary" />
+                <CardContent className="p-4 sm:p-6">
+                  <div className="w-10 h-10 sm:w-14 sm:h-14 mx-auto mb-3 sm:mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+                    <feature.icon className="w-5 h-5 sm:w-7 sm:h-7 text-primary" />
                   </div>
-                  <h3 className="font-semibold mb-2">{feature.title}</h3>
-                  <p className="text-sm text-muted-foreground">{feature.description}</p>
+                  <h3 className="font-semibold text-sm sm:text-base mb-1 sm:mb-2">{feature.title}</h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">{feature.description}</p>
                 </CardContent>
               </Card>
             ))}
@@ -325,28 +325,28 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-12 md:py-16">
-        <div className="container mx-auto px-4">
+      <section className="py-10 md:py-16">
+        <div className="container mx-auto px-4 sm:px-6">
           <Card className="bg-gradient-to-br from-primary to-accent text-white overflow-hidden">
-            <CardContent className="p-8 md:p-12 text-center relative">
+            <CardContent className="p-6 sm:p-8 md:p-12 text-center relative">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(255,255,255,0.1),_transparent)]" />
               <div className="relative">
-                <h2 className="text-2xl md:text-4xl font-bold mb-4">
+                <h2 className="text-xl sm:text-2xl md:text-4xl font-bold mb-3 md:mb-4">
                   {t.newsletter.title}
                 </h2>
-                <p className="text-white/90 mb-6 max-w-md mx-auto">
+                <p className="text-white/90 text-sm sm:text-base mb-4 md:mb-6 max-w-md mx-auto">
                   {t.newsletter.subtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
                   <input
                     type="email"
                     placeholder={t.newsletter.placeholder}
-                    className="flex-1 px-4 py-3 rounded-md bg-white/10 border border-white/20 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"
+                    className="flex-1 px-4 py-3 min-h-[48px] rounded-md bg-white/10 border border-white/20 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"
                     data-testid="input-newsletter-email"
                   />
                   <Button 
                     variant="secondary" 
-                    className="bg-white text-primary hover:bg-white/90"
+                    className="bg-white text-primary hover:bg-white/90 min-h-[48px]"
                     data-testid="button-subscribe"
                   >
                     {t.newsletter.subscribe}
