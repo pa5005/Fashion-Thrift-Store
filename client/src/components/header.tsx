@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { ShoppingBag, Menu, X, Settings } from "lucide-react";
+import { ShoppingBag, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./theme-toggle";
 import { LanguageToggle } from "./language-toggle";
@@ -45,16 +45,6 @@ export function Header() {
                 </Button>
               </Link>
             ))}
-            <Link href="/admin">
-              <Button
-                variant={location === "/admin" ? "secondary" : "ghost"}
-                size="icon"
-                className={cn(location === "/admin" && "bg-primary/10 text-primary")}
-                data-testid="link-nav-admin"
-              >
-                <Settings className="h-5 w-5" />
-              </Button>
-            </Link>
           </nav>
 
           <div className="flex items-center gap-1">
@@ -88,19 +78,6 @@ export function Header() {
                 </Button>
               </Link>
             ))}
-            <Link href="/admin" onClick={() => setMobileMenuOpen(false)}>
-              <Button
-                variant={location === "/admin" ? "secondary" : "ghost"}
-                className={cn(
-                  "w-full justify-start font-medium gap-2",
-                  location === "/admin" && "bg-primary/10 text-primary"
-                )}
-                data-testid="link-mobile-nav-admin"
-              >
-                <Settings className="h-4 w-4" />
-                {t.nav.admin}
-              </Button>
-            </Link>
           </nav>
         )}
       </div>

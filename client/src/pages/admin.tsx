@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,9 +12,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/language-context";
+import { useAdmin } from "@/contexts/admin-context";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageToggle } from "@/components/language-toggle";
+import { 
+  Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
+  LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { Product, InsertProduct, SubCategory } from "@shared/schema";
 
 const subCategoriesByCategory = {
@@ -55,9 +62,15 @@ const defaultProduct: Omit<InsertProduct, "id"> = {
   inStock: true,
 };
 
+type ActiveSection = "dashboard" | "products" | "settings";
+
 export default function AdminPage() {
-  const { t, language } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
+  const { logout } = useAdmin();
   const { toast } = useToast();
+  const [activeSection, setActiveSection] = useState<ActiveSection>("dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [formData, setFormData] = useState<Omit<InsertProduct, "id">>(defaultProduct);
@@ -118,6 +131,7 @@ export default function AdminPage() {
   const menCount = products.filter(p => p.category === "men").length;
   const womenCount = products.filter(p => p.category === "women").length;
   const freeCount = products.filter(p => p.category === "free").length;
+  const inStockCount = products.filter(p => p.inStock).length;
 
   const handleFormChange = (field: keyof InsertProduct, value: unknown) => {
     setFormData(prev => {
@@ -155,21 +169,15 @@ export default function AdminPage() {
     });
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen py-8">
-        <div className="container mx-auto px-4">
-          <Skeleton className="h-10 w-48 mb-8" />
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            {[...Array(4)].map((_, i) => (
-              <Skeleton key={i} className="h-32" />
-            ))}
-          </div>
-          <Skeleton className="h-96" />
-        </div>
-      </div>
-    );
-  }
+  const handleLogout = async () => {
+    await logout();
+  };
+
+  const sidebarItems = [
+    { id: "dashboard" as const, icon: LayoutDashboard, label: language === "ar" ? "الرئيسية" : "Dashboard" },
+    { id: "products" as const, icon: Package, label: t.admin.products },
+    { id: "settings" as const, icon: Settings, label: language === "ar" ? "الإعدادات" : "Settings" },
+  ];
 
   const ProductForm = ({ 
     data, 
@@ -368,194 +376,462 @@ export default function AdminPage() {
     </div>
   );
 
-  return (
-    <div className="min-h-screen py-8">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-          <h1 className="text-3xl font-bold">{t.admin.title}</h1>
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2" data-testid="button-add-product">
-                <Plus className="h-4 w-4" />
-                {t.admin.addProduct}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{t.admin.addProduct}</DialogTitle>
-              </DialogHeader>
-              <ProductForm
-                data={formData}
-                onChange={handleFormChange}
-                onSubmit={() => addMutation.mutate(formData)}
-                isSubmitting={addMutation.isPending}
-                submitLabel={t.common.add}
-              />
-            </DialogContent>
-          </Dialog>
-        </div>
+  const DashboardContent = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold mb-2">
+          {language === "ar" ? "مرحباً بك في لوحة الإدارة" : "Welcome to Admin Panel"}
+        </h2>
+        <p className="text-muted-foreground">
+          {language === "ar" ? "إدارة شاملة لمتجر بالة ستور" : "Complete management for Bale Store"}
+        </p>
+      </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <Card className="border-card-border">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-              <CardTitle className="text-sm font-medium">{t.admin.totalProducts}</CardTitle>
-              <Package className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold" data-testid="text-total-products">{products.length}</div>
-            </CardContent>
-          </Card>
-          <Card className="border-card-border">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-              <CardTitle className="text-sm font-medium">{t.admin.menProducts}</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-primary" data-testid="text-men-products">{menCount}</div>
-            </CardContent>
-          </Card>
-          <Card className="border-card-border">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-              <CardTitle className="text-sm font-medium">{t.admin.womenProducts}</CardTitle>
-              <ShoppingBag className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-accent" data-testid="text-women-products">{womenCount}</div>
-            </CardContent>
-          </Card>
-          <Card className="border-card-border">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
-              <CardTitle className="text-sm font-medium">{t.admin.freeProducts}</CardTitle>
-              <Gift className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600" data-testid="text-free-products">{freeCount}</div>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-card-border">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">{t.admin.totalProducts}</CardTitle>
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-total-products">{products.length}</div>
+            <p className="text-xs text-muted-foreground">
+              {inStockCount} {language === "ar" ? "متوفر" : "in stock"}
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="border-card-border">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">{t.admin.menProducts}</CardTitle>
+            <Users className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600" data-testid="text-men-products">{menCount}</div>
+            <p className="text-xs text-muted-foreground">
+              {Math.round((menCount / products.length) * 100) || 0}% {language === "ar" ? "من المنتجات" : "of products"}
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="border-card-border">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">{t.admin.womenProducts}</CardTitle>
+            <ShoppingBag className="h-4 w-4 text-pink-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-pink-600" data-testid="text-women-products">{womenCount}</div>
+            <p className="text-xs text-muted-foreground">
+              {Math.round((womenCount / products.length) * 100) || 0}% {language === "ar" ? "من المنتجات" : "of products"}
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="border-card-border">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
+            <CardTitle className="text-sm font-medium">{t.admin.freeProducts}</CardTitle>
+            <Gift className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600" data-testid="text-free-products">{freeCount}</div>
+            <p className="text-xs text-muted-foreground">
+              {Math.round((freeCount / products.length) * 100) || 0}% {language === "ar" ? "من المنتجات" : "of products"}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="border-card-border">
+          <CardHeader>
+            <CardTitle>{language === "ar" ? "أحدث المنتجات" : "Recent Products"}</CardTitle>
+            <CardDescription>{language === "ar" ? "آخر 5 منتجات تمت إضافتها" : "Last 5 products added"}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {products.slice(-5).reverse().map(product => (
+                <div key={product.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50">
+                  <img
+                    src={product.imageUrl}
+                    alt={language === "ar" ? product.nameAr : product.name}
+                    className="w-10 h-10 rounded object-cover"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium truncate">{language === "ar" ? product.nameAr : product.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {product.category === "free" ? t.common.free : `${product.price} ${t.common.currency}`}
+                    </p>
+                  </div>
+                  <Badge variant="outline">{t.nav[product.category as keyof typeof t.nav]}</Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
         <Card className="border-card-border">
           <CardHeader>
-            <CardTitle>{t.admin.products}</CardTitle>
+            <CardTitle>{language === "ar" ? "إحصائيات سريعة" : "Quick Stats"}</CardTitle>
+            <CardDescription>{language === "ar" ? "نظرة عامة على المتجر" : "Store overview"}</CardDescription>
           </CardHeader>
           <CardContent>
-            {products.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">{t.admin.noProducts}</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-start p-3">{t.admin.productName}</th>
-                      <th className="text-start p-3">{t.admin.category}</th>
-                      <th className="text-start p-3">{t.admin.price}</th>
-                      <th className="text-start p-3">{t.common.size}</th>
-                      <th className="text-start p-3">{t.admin.inStock}</th>
-                      <th className="text-start p-3">{t.admin.actions}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products.map(product => (
-                      <tr key={product.id} className="border-b hover:bg-muted/50" data-testid={`row-product-${product.id}`}>
-                        <td className="p-3">
-                          <div className="flex items-center gap-3">
-                            <img
-                              src={product.imageUrl}
-                              alt={language === "ar" ? product.nameAr : product.name}
-                              className="w-12 h-12 object-cover rounded"
-                            />
-                            <span className="font-medium">
-                              {language === "ar" ? product.nameAr : product.name}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="p-3">
-                          <Badge variant="outline">
-                            {t.nav[product.category as keyof typeof t.nav]}
-                          </Badge>
-                        </td>
-                        <td className="p-3">
-                          {product.category === "free" 
-                            ? <span className="text-green-600 font-medium">{t.common.free}</span>
-                            : <span>{product.price} {t.common.currency}</span>
-                          }
-                        </td>
-                        <td className="p-3">{product.size}</td>
-                        <td className="p-3">
-                          <Badge variant={product.inStock ? "default" : "secondary"}>
-                            {product.inStock ? t.common.available : t.common.unavailable}
-                          </Badge>
-                        </td>
-                        <td className="p-3">
-                          <div className="flex items-center gap-2">
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon"
-                                  onClick={() => setEditingProduct(product)}
-                                  data-testid={`button-edit-${product.id}`}
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                                <DialogHeader>
-                                  <DialogTitle>{t.admin.editProduct}</DialogTitle>
-                                </DialogHeader>
-                                {editingProduct && (
-                                  <ProductForm
-                                    data={editingProduct}
-                                    onChange={handleEditFormChange}
-                                    onSubmit={() => updateMutation.mutate(editingProduct)}
-                                    isSubmitting={updateMutation.isPending}
-                                    submitLabel={t.common.save}
-                                  />
-                                )}
-                              </DialogContent>
-                            </Dialog>
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon"
-                                  className="text-destructive hover:text-destructive"
-                                  data-testid={`button-delete-${product.id}`}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent>
-                                <DialogHeader>
-                                  <DialogTitle>{t.admin.deleteProduct}</DialogTitle>
-                                </DialogHeader>
-                                <p className="py-4">{t.common.confirmDelete}</p>
-                                <DialogFooter className="gap-2">
-                                  <DialogClose asChild>
-                                    <Button variant="outline">{t.common.cancel}</Button>
-                                  </DialogClose>
-                                  <DialogClose asChild>
-                                    <Button 
-                                      variant="destructive"
-                                      onClick={() => deleteMutation.mutate(product.id)}
-                                      data-testid={`button-confirm-delete-${product.id}`}
-                                    >
-                                      {t.common.delete}
-                                    </Button>
-                                  </DialogClose>
-                                </DialogFooter>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">{language === "ar" ? "المنتجات المتوفرة" : "Products in Stock"}</span>
+                <span className="font-semibold text-green-600">{inStockCount}</span>
               </div>
-            )}
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">{language === "ar" ? "المنتجات غير المتوفرة" : "Out of Stock"}</span>
+                <span className="font-semibold text-red-600">{products.length - inStockCount}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">{language === "ar" ? "متوسط السعر" : "Average Price"}</span>
+                <span className="font-semibold">
+                  {products.length > 0 
+                    ? Math.round(products.filter(p => p.category !== "free").reduce((a, b) => a + b.price, 0) / products.filter(p => p.category !== "free").length || 0) 
+                    : 0} {t.common.currency}
+                </span>
+              </div>
+            </div>
           </CardContent>
         </Card>
+      </div>
+    </div>
+  );
+
+  const ProductsContent = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h2 className="text-2xl font-bold">{t.admin.products}</h2>
+          <p className="text-muted-foreground">{products.length} {language === "ar" ? "منتج" : "products"}</p>
+        </div>
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2" data-testid="button-add-product">
+              <Plus className="h-4 w-4" />
+              {t.admin.addProduct}
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{t.admin.addProduct}</DialogTitle>
+            </DialogHeader>
+            <ProductForm
+              data={formData}
+              onChange={handleFormChange}
+              onSubmit={() => addMutation.mutate(formData)}
+              isSubmitting={addMutation.isPending}
+              submitLabel={t.common.add}
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card className="border-card-border">
+        <CardContent className="p-0">
+          {products.length === 0 ? (
+            <p className="text-center text-muted-foreground py-12">{t.admin.noProducts}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="text-start p-4">{t.admin.productName}</th>
+                    <th className="text-start p-4">{t.admin.category}</th>
+                    <th className="text-start p-4">{t.admin.price}</th>
+                    <th className="text-start p-4">{t.common.size}</th>
+                    <th className="text-start p-4">{t.admin.inStock}</th>
+                    <th className="text-start p-4">{t.admin.actions}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map(product => (
+                    <tr key={product.id} className="border-b hover:bg-muted/30" data-testid={`row-product-${product.id}`}>
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={product.imageUrl}
+                            alt={language === "ar" ? product.nameAr : product.name}
+                            className="w-12 h-12 object-cover rounded"
+                          />
+                          <span className="font-medium">
+                            {language === "ar" ? product.nameAr : product.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <Badge variant="outline">
+                          {t.nav[product.category as keyof typeof t.nav]}
+                        </Badge>
+                      </td>
+                      <td className="p-4">
+                        {product.category === "free" 
+                          ? <span className="text-green-600 font-medium">{t.common.free}</span>
+                          : <span>{product.price} {t.common.currency}</span>
+                        }
+                      </td>
+                      <td className="p-4">{product.size}</td>
+                      <td className="p-4">
+                        <Badge variant={product.inStock ? "default" : "secondary"}>
+                          {product.inStock ? t.common.available : t.common.unavailable}
+                        </Badge>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex items-center gap-2">
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                onClick={() => setEditingProduct(product)}
+                                data-testid={`button-edit-${product.id}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                              <DialogHeader>
+                                <DialogTitle>{t.admin.editProduct}</DialogTitle>
+                              </DialogHeader>
+                              {editingProduct && (
+                                <ProductForm
+                                  data={editingProduct}
+                                  onChange={handleEditFormChange}
+                                  onSubmit={() => updateMutation.mutate(editingProduct)}
+                                  isSubmitting={updateMutation.isPending}
+                                  submitLabel={t.common.save}
+                                />
+                              )}
+                            </DialogContent>
+                          </Dialog>
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="text-destructive hover:text-destructive"
+                                data-testid={`button-delete-${product.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                              <DialogHeader>
+                                <DialogTitle>{t.admin.deleteProduct}</DialogTitle>
+                              </DialogHeader>
+                              <p className="py-4">{t.common.confirmDelete}</p>
+                              <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                  <Button variant="outline">{t.common.cancel}</Button>
+                                </DialogClose>
+                                <DialogClose asChild>
+                                  <Button 
+                                    variant="destructive"
+                                    onClick={() => deleteMutation.mutate(product.id)}
+                                    data-testid={`button-confirm-delete-${product.id}`}
+                                  >
+                                    {t.common.delete}
+                                  </Button>
+                                </DialogClose>
+                              </DialogFooter>
+                            </DialogContent>
+                          </Dialog>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const SettingsContent = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">{language === "ar" ? "الإعدادات" : "Settings"}</h2>
+        <p className="text-muted-foreground">{language === "ar" ? "إعدادات لوحة الإدارة" : "Admin panel settings"}</p>
+      </div>
+
+      <Card className="border-card-border">
+        <CardHeader>
+          <CardTitle>{language === "ar" ? "المظهر واللغة" : "Appearance & Language"}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">{language === "ar" ? "الوضع الليلي" : "Dark Mode"}</p>
+              <p className="text-sm text-muted-foreground">{language === "ar" ? "تبديل بين الوضع الفاتح والداكن" : "Toggle between light and dark mode"}</p>
+            </div>
+            <ThemeToggle />
+          </div>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">{language === "ar" ? "اللغة" : "Language"}</p>
+              <p className="text-sm text-muted-foreground">{language === "ar" ? "تبديل بين العربية والإنجليزية" : "Switch between Arabic and English"}</p>
+            </div>
+            <LanguageToggle />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-card-border border-destructive/20">
+        <CardHeader>
+          <CardTitle className="text-destructive">{language === "ar" ? "تسجيل الخروج" : "Logout"}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground mb-4">
+            {language === "ar" ? "تسجيل الخروج من لوحة الإدارة" : "Sign out of the admin panel"}
+          </p>
+          <Button variant="destructive" onClick={handleLogout} className="gap-2" data-testid="button-logout">
+            <LogOut className="h-4 w-4" />
+            {language === "ar" ? "تسجيل الخروج" : "Logout"}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Skeleton className="h-32 w-32 rounded-lg" />
+      </div>
+    );
+  }
+
+  const CollapseIcon = isRTL ? (sidebarOpen ? ChevronRight : ChevronLeft) : (sidebarOpen ? ChevronLeft : ChevronRight);
+
+  return (
+    <div className="min-h-screen flex bg-muted/30">
+      <aside className={cn(
+        "fixed inset-y-0 start-0 z-50 flex-col border-e bg-background transition-all duration-300 hidden md:flex",
+        sidebarOpen ? "w-64" : "w-16"
+      )}>
+        <div className="flex h-16 items-center justify-between border-b px-4">
+          {sidebarOpen && (
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="h-6 w-6 text-primary" />
+              <span className="font-bold">{t.common.storeName}</span>
+            </div>
+          )}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className={cn(!sidebarOpen && "mx-auto")}
+          >
+            <CollapseIcon className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <nav className="flex-1 p-2 space-y-1">
+          {sidebarItems.map(item => (
+            <Button
+              key={item.id}
+              variant={activeSection === item.id ? "secondary" : "ghost"}
+              className={cn(
+                "w-full justify-start gap-3",
+                activeSection === item.id && "bg-primary/10 text-primary",
+                !sidebarOpen && "justify-center px-2"
+              )}
+              onClick={() => setActiveSection(item.id)}
+              data-testid={`button-nav-${item.id}`}
+            >
+              <item.icon className="h-5 w-5 shrink-0" />
+              {sidebarOpen && <span>{item.label}</span>}
+            </Button>
+          ))}
+        </nav>
+
+        <div className="border-t p-2">
+          <Button
+            variant="ghost"
+            className={cn(
+              "w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10",
+              !sidebarOpen && "justify-center px-2"
+            )}
+            onClick={handleLogout}
+            data-testid="button-sidebar-logout"
+          >
+            <LogOut className="h-5 w-5 shrink-0" />
+            {sidebarOpen && <span>{language === "ar" ? "خروج" : "Logout"}</span>}
+          </Button>
+        </div>
+      </aside>
+
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setMobileSidebarOpen(false)} />
+          <aside className="fixed inset-y-0 start-0 w-64 border-e bg-background">
+            <div className="flex h-16 items-center justify-between border-b px-4">
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="h-6 w-6 text-primary" />
+                <span className="font-bold">{t.common.storeName}</span>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setMobileSidebarOpen(false)}>
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            <nav className="p-2 space-y-1">
+              {sidebarItems.map(item => (
+                <Button
+                  key={item.id}
+                  variant={activeSection === item.id ? "secondary" : "ghost"}
+                  className={cn(
+                    "w-full justify-start gap-3",
+                    activeSection === item.id && "bg-primary/10 text-primary"
+                  )}
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    setMobileSidebarOpen(false);
+                  }}
+                >
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </Button>
+              ))}
+            </nav>
+            <div className="absolute bottom-0 start-0 end-0 border-t p-2">
+              <Button
+                variant="ghost"
+                className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={handleLogout}
+              >
+                <LogOut className="h-5 w-5" />
+                <span>{language === "ar" ? "خروج" : "Logout"}</span>
+              </Button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <div className={cn(
+        "flex-1 transition-all duration-300",
+        sidebarOpen ? "md:ms-64" : "md:ms-16"
+      )}>
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 md:px-6">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMobileSidebarOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          <h1 className="text-lg font-semibold">{t.admin.title}</h1>
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <main className="p-4 md:p-6">
+          {activeSection === "dashboard" && <DashboardContent />}
+          {activeSection === "products" && <ProductsContent />}
+          {activeSection === "settings" && <SettingsContent />}
+        </main>
       </div>
     </div>
   );
