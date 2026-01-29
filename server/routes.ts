@@ -429,7 +429,8 @@ export async function registerRoutes(
 
   // Admin: Get order by ID
   app.get("/api/admin/orders/:id", requireAdmin, (req, res) => {
-    const order = orders.get(req.params.id);
+    const orderId = req.params.id as string;
+    const order = orders.get(orderId);
     if (order) {
       res.json(order);
     } else {
@@ -439,6 +440,7 @@ export async function registerRoutes(
 
   // Admin: Update order status
   app.patch("/api/admin/orders/:id/status", requireAdmin, (req, res) => {
+    const orderId = req.params.id as string;
     const { status } = req.body;
     const validStatuses: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
     
@@ -446,11 +448,11 @@ export async function registerRoutes(
       return res.status(400).json({ error: "Invalid status" });
     }
     
-    const order = orders.get(req.params.id);
+    const order = orders.get(orderId);
     if (order) {
       order.status = status;
       order.updatedAt = Date.now();
-      orders.set(req.params.id, order);
+      orders.set(orderId, order);
       res.json(order);
     } else {
       res.status(404).json({ error: "Order not found" });
@@ -459,8 +461,9 @@ export async function registerRoutes(
 
   // Admin: Delete order
   app.delete("/api/admin/orders/:id", requireAdmin, (req, res) => {
-    if (orders.has(req.params.id)) {
-      orders.delete(req.params.id);
+    const orderId = req.params.id as string;
+    if (orders.has(orderId)) {
+      orders.delete(orderId);
       res.json({ success: true });
     } else {
       res.status(404).json({ error: "Order not found" });
