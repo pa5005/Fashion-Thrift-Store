@@ -20,6 +20,12 @@ import CheckoutPage from "@/pages/checkout";
 import ProductDetail from "@/pages/product-detail";
 import AdminPage from "@/pages/admin";
 import AdminLogin from "@/pages/admin-login";
+import PrivacyPolicy from "@/pages/privacy";
+import TermsConditions from "@/pages/terms";
+import ReturnsPolicy from "@/pages/returns";
+import ShippingPolicy from "@/pages/shipping";
+import PaymentPolicy from "@/pages/payment";
+import CookiesPolicy from "@/pages/cookies";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function PublicRouter() {
@@ -32,6 +38,12 @@ function PublicRouter() {
       <Route path="/cart" component={CartPage} />
       <Route path="/checkout" component={CheckoutPage} />
       <Route path="/product/:id" component={ProductDetail} />
+      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/terms" component={TermsConditions} />
+      <Route path="/returns" component={ReturnsPolicy} />
+      <Route path="/shipping" component={ShippingPolicy} />
+      <Route path="/payment" component={PaymentPolicy} />
+      <Route path="/cookies" component={CookiesPolicy} />
       <Route component={NotFound} />
     </Switch>
   );
