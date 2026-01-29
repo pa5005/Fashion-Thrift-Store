@@ -151,7 +151,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5 py-16 md:py-24">
+      <section className="relative bg-gradient-to-br from-primary/5 via-background to-accent/5 py-16 md:py-24">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
         <div className="container mx-auto px-4 relative">
           <div className="max-w-3xl mx-auto text-center">
@@ -212,8 +212,8 @@ export default function Home() {
               </div>
 
               {showResults && searchQuery.length >= 2 && (
-                <Card className="absolute top-full mt-2 w-full z-50 shadow-xl border-2">
-                  <CardContent className="p-2">
+                <div className="absolute top-full mt-2 w-full z-[9999] bg-background rounded-xl shadow-2xl border-2 border-primary/20">
+                  <div className="p-3">
                     {searchResults.length > 0 ? (
                       <div className="space-y-1">
                         {searchResults.map((product) => (
@@ -252,12 +252,12 @@ export default function Home() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-center text-muted-foreground py-4">
+                      <p className="text-center text-muted-foreground py-6">
                         {language === "ar" ? "لا توجد نتائج" : "No results found"}
                       </p>
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )}
             </div>
           </div>
