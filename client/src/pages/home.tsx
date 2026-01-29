@@ -22,11 +22,11 @@ export default function Home() {
 
   useDocumentTitle(
     language === "ar" 
-      ? "بالة ستور - ملابس بالة عصرية | الصفحة الرئيسية"
-      : "Bale Store - Quality Used Clothing | Home",
+      ? "بالة ستور - ثريفت مختارة بعناية | الصفحة الرئيسية"
+      : "Bale Store - Carefully Selected Thrift | Home",
     language === "ar"
-      ? "متجر ملابس بالة - أفضل الملابس المستعملة بجودة عالية وأسعار مميزة"
-      : "Bale Store - Best used clothing at excellent quality and competitive prices"
+      ? "ثريفت مختارة بعناية - ملابسنا تمر بفرز دقيق، دراي كلين، تعقيم وترتيب لتوصلك جاهزة"
+      : "Carefully selected thrift - Our clothes go through sorting, dry cleaning, sterilization and ironing"
   );
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
