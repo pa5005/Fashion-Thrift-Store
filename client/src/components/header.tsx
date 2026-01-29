@@ -51,19 +51,21 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative"
-              data-testid="button-cart"
-            >
-              <ShoppingCart className="h-5 w-5" />
-              {totalItems > 0 && (
-                <Badge className="absolute -top-1 -end-1 h-5 min-w-[1.25rem] px-1 text-xs flex items-center justify-center">
-                  {totalItems}
-                </Badge>
-              )}
-            </Button>
+            <Link href="/cart">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative"
+                data-testid="button-cart"
+              >
+                <ShoppingCart className="h-5 w-5" />
+                {totalItems > 0 && (
+                  <Badge className="absolute -top-1 -end-1 h-5 min-w-[1.25rem] px-1 text-xs flex items-center justify-center">
+                    {totalItems}
+                  </Badge>
+                )}
+              </Button>
+            </Link>
             <LanguageToggle />
             <ThemeToggle />
             <Button
