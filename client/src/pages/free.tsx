@@ -12,9 +12,6 @@ import type { Product, SubCategory } from "@shared/schema";
 
 type GenderFilter = "all" | "men" | "women";
 
-const menSubCategories = ["pants", "tshirts", "shirts", "jackets"];
-const womenSubCategories = ["dresses", "skirts", "blouses", "accessories"];
-
 export default function FreePage() {
   const { t, language } = useLanguage();
 
@@ -34,16 +31,14 @@ export default function FreePage() {
   
   const genderFilteredProducts = genderFilter === "all" 
     ? freeProducts 
-    : genderFilter === "men"
-      ? freeProducts.filter((p) => menSubCategories.includes(p.subCategory))
-      : freeProducts.filter((p) => womenSubCategories.includes(p.subCategory));
+    : freeProducts.filter((p) => p.forGender === genderFilter);
 
   const filteredProducts = activeFilter === "all" 
     ? genderFilteredProducts 
     : genderFilteredProducts.filter((p) => p.subCategory === activeFilter);
 
-  const menCount = freeProducts.filter((p) => menSubCategories.includes(p.subCategory)).length;
-  const womenCount = freeProducts.filter((p) => womenSubCategories.includes(p.subCategory)).length;
+  const menCount = freeProducts.filter((p) => p.forGender === "men").length;
+  const womenCount = freeProducts.filter((p) => p.forGender === "women").length;
 
   return (
     <div className="min-h-screen py-8">

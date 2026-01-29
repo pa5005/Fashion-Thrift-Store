@@ -20,6 +20,8 @@ export type User = typeof users.$inferSelect;
 export type Category = "men" | "women" | "free";
 export type SubCategory = "pants" | "tshirts" | "shirts" | "jackets" | "dresses" | "skirts" | "blouses" | "accessories";
 
+export type ForGender = "men" | "women";
+
 export interface Product {
   id: string;
   name: string;
@@ -31,6 +33,7 @@ export interface Product {
   originalPrice?: number;
   category: Category;
   subCategory: SubCategory;
+  forGender?: ForGender;
   size: string;
   color: string;
   colorAr: string;
@@ -49,6 +52,7 @@ export interface InsertProduct {
   originalPrice?: number;
   category: Category;
   subCategory: SubCategory;
+  forGender?: ForGender;
   size: string;
   color: string;
   colorAr: string;
@@ -67,6 +71,7 @@ export const insertProductSchema = z.object({
   originalPrice: z.number().optional(),
   category: z.enum(["men", "women", "free"]),
   subCategory: z.enum(["pants", "tshirts", "shirts", "jackets", "dresses", "skirts", "blouses", "accessories"]),
+  forGender: z.enum(["men", "women"]).optional(),
   size: z.string().min(1),
   color: z.string().min(1),
   colorAr: z.string().min(1),

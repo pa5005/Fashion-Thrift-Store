@@ -73,6 +73,7 @@ const defaultProduct: Omit<InsertProduct, "id"> = {
   originalPrice: undefined,
   category: "men",
   subCategory: "pants",
+  forGender: undefined,
   size: "M",
   color: "#000000",
   colorAr: "أسود",
@@ -402,6 +403,23 @@ export default function AdminPage() {
             </SelectContent>
           </Select>
         </div>
+        {data.category === "free" && (
+          <div className="space-y-2">
+            <Label>{language === "ar" ? "القسم (رجال/نساء)" : "For Gender"}</Label>
+            <Select 
+              value={data.forGender || "men"} 
+              onValueChange={v => onChange("forGender", v)}
+            >
+              <SelectTrigger data-testid="select-for-gender">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="men">{t.nav.men}</SelectItem>
+                <SelectItem value="women">{t.nav.women}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <div className="space-y-2">
           <Label>{t.admin.subCategory}</Label>
           <Select value={data.subCategory} onValueChange={v => onChange("subCategory", v)}>
