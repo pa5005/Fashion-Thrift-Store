@@ -91,6 +91,504 @@ interface FreeCode {
   used: boolean;
 }
 
+interface ProductFormProps {
+  data: Omit<InsertProduct, "id"> | Product;
+  onChange: (field: keyof InsertProduct, value: unknown) => void;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  submitLabel: string;
+  language: string;
+  t: ReturnType<typeof useLanguage>["t"];
+  toast: ReturnType<typeof useToast>["toast"];
+}
+
+function ProductForm({ 
+  data, 
+  onChange, 
+  onSubmit, 
+  isSubmitting,
+  submitLabel,
+  language,
+  t,
+  toast
+}: ProductFormProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [brandOpen, setBrandOpen] = useState(false);
+
+  const handleAIAnalyze = async () => {
+    if (!data.imageUrl) {
+      toast({ 
+        title: language === "ar" ? "يرجى رفع صورة أولاً" : "Please upload an image first", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    const validCategories = ["men", "women"];
+    const validSubCategoriesMap: Record<string, string[]> = {
+      men: ["pants", "tshirts", "shirts", "jackets"],
+      women: ["dresses", "blouses", "skirts", "pants", "jackets"],
+    };
+    const validConditions = ["excellent", "good", "fair"];
+    const validColorHexes = ["#000000", "#FFFFFF", "#1E3A5F", "#808080", "#8B4513", "#FF69B4", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+
+    setIsAnalyzing(true);
+    try {
+      const response = await apiRequest("POST", "/api/analyze-image", { imageUrl: data.imageUrl });
+      const analysis = await response.json();
+      
+      let fieldsApplied = 0;
+      
+      if (analysis.brand && typeof analysis.brand === "string") {
+        onChange("brand", analysis.brand);
+        fieldsApplied++;
+      }
+      
+      let appliedCategory = data.category;
+      if (analysis.category && validCategories.includes(analysis.category)) {
+        onChange("category", analysis.category);
+        appliedCategory = analysis.category;
+        fieldsApplied++;
+      }
+      
+      if (analysis.colorHex && validColorHexes.includes(analysis.colorHex)) {
+        onChange("color", analysis.colorHex);
+        fieldsApplied++;
+      }
+      if (analysis.colorAr) {
+        onChange("colorAr", analysis.colorAr);
+      }
+      
+      const validSubs = validSubCategoriesMap[appliedCategory] || [];
+      if (analysis.subCategory && validSubs.includes(analysis.subCategory)) {
+        onChange("subCategory", analysis.subCategory);
+        fieldsApplied++;
+      }
+      
+      if (analysis.condition && validConditions.includes(analysis.condition)) {
+        onChange("condition", analysis.condition);
+        fieldsApplied++;
+      }
+      
+      if (analysis.descriptionEn) {
+        onChange("description", analysis.descriptionEn);
+        fieldsApplied++;
+      }
+      if (analysis.descriptionAr) {
+        onChange("descriptionAr", analysis.descriptionAr);
+        fieldsApplied++;
+      }
+      if (analysis.suggestedNameEn) {
+        onChange("name", analysis.suggestedNameEn);
+        fieldsApplied++;
+      }
+      if (analysis.suggestedNameAr) {
+        onChange("nameAr", analysis.suggestedNameAr);
+        fieldsApplied++;
+      }
+
+      if (fieldsApplied > 0) {
+        toast({ 
+          title: language === "ar" ? "تم التحليل بنجاح!" : "Analysis complete!",
+          description: language === "ar" 
+            ? `تم ملء ${fieldsApplied} حقول تلقائياً` 
+            : `${fieldsApplied} fields auto-filled`
+        });
+      } else {
+        toast({ 
+          title: language === "ar" ? "لم يتم العثور على بيانات" : "No data found",
+          description: language === "ar" 
+            ? "لم يتمكن الذكاء الاصطناعي من تحليل الصورة" 
+            : "AI could not analyze the image",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error("AI analysis error:", error);
+      toast({ 
+        title: language === "ar" ? "فشل التحليل" : "Analysis failed", 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Upload failed");
+      }
+
+      const result = await response.json();
+      onChange("imageUrl", result.url);
+      toast({ title: language === "ar" ? "تم رفع الصورة بنجاح" : "Image uploaded successfully" });
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({ 
+        title: language === "ar" ? "فشل رفع الصورة" : "Image upload failed", 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit();
+  };
+
+  return (
+  <form onSubmit={handleFormSubmit} className="grid gap-4 py-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label>{t.admin.productNameAr}</Label>
+        <Input
+          value={data.nameAr}
+          onChange={e => onChange("nameAr", e.target.value)}
+          placeholder="اسم المنتج بالعربي"
+          dir="rtl"
+          data-testid="input-product-name-ar"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label>{t.admin.productNameEn}</Label>
+        <Input
+          value={data.name}
+          onChange={e => onChange("name", e.target.value)}
+          placeholder="Product name in English"
+          dir="ltr"
+          data-testid="input-product-name-en"
+        />
+      </div>
+    </div>
+
+    <div className="space-y-2">
+      <Label>{language === "ar" ? "البراند" : "Brand"}</Label>
+      <Popover open={brandOpen} onOpenChange={setBrandOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={brandOpen}
+            className="w-full justify-between font-normal"
+            data-testid="select-brand"
+          >
+            {data.brand || (language === "ar" ? "اختر البراند..." : "Select brand...")}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-full p-0" align="start">
+          <Command>
+            <CommandInput placeholder={language === "ar" ? "ابحث عن البراند..." : "Search brand..."} />
+            <CommandList className="max-h-[200px]">
+              <CommandEmpty>{language === "ar" ? "لا يوجد براند بهذا الاسم" : "No brand found"}</CommandEmpty>
+              <CommandGroup>
+                <CommandItem
+                  value=""
+                  onSelect={() => {
+                    onChange("brand", "");
+                    setBrandOpen(false);
+                  }}
+                >
+                  <Check className={cn("mr-2 h-4 w-4", !data.brand ? "opacity-100" : "opacity-0")} />
+                  {language === "ar" ? "بدون براند" : "No brand"}
+                </CommandItem>
+                {brands.map((brand) => (
+                  <CommandItem
+                    key={brand}
+                    value={brand}
+                    onSelect={() => {
+                      onChange("brand", brand);
+                      setBrandOpen(false);
+                    }}
+                  >
+                    <Check className={cn("mr-2 h-4 w-4", data.brand === brand ? "opacity-100" : "opacity-0")} />
+                    {brand}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label>{t.admin.descriptionAr}</Label>
+        <Textarea
+          value={data.descriptionAr}
+          onChange={e => onChange("descriptionAr", e.target.value)}
+          placeholder="وصف المنتج بالعربي"
+          dir="rtl"
+          data-testid="input-description-ar"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label>{t.admin.descriptionEn}</Label>
+        <Textarea
+          value={data.description}
+          onChange={e => onChange("description", e.target.value)}
+          placeholder="Product description in English"
+          dir="ltr"
+          data-testid="input-description-en"
+        />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="space-y-2">
+        <Label>{t.admin.price}</Label>
+        <Input
+          type="number"
+          value={data.category === "free" ? 0 : data.price}
+          onChange={e => {
+            const newPrice = parseFloat(e.target.value) || 0;
+            onChange("price", newPrice);
+            if (newPrice === 0 && data.category !== "free") {
+              onChange("category", "free");
+              onChange("forGender", "men");
+            }
+          }}
+          min={0}
+          step={0.5}
+          disabled={data.category === "free"}
+          className={data.category === "free" ? "bg-muted" : ""}
+          data-testid="input-price"
+        />
+        {data.category === "free" && (
+          <p className="text-xs text-green-600">{language === "ar" ? "منتج مجاني - السعر 0" : "Free product - Price is 0"}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label>{t.admin.originalPrice}</Label>
+        <Input
+          type="number"
+          value={data.category === "free" ? "" : (data.originalPrice || "")}
+          onChange={e => onChange("originalPrice", e.target.value ? parseFloat(e.target.value) : undefined)}
+          min={0}
+          step={0.5}
+          disabled={data.category === "free"}
+          className={data.category === "free" ? "bg-muted" : ""}
+          data-testid="input-original-price"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label>{t.admin.category}</Label>
+        <Select 
+          value={data.category} 
+          onValueChange={v => {
+            onChange("category", v);
+            if (v === "free") {
+              onChange("price", 0);
+              onChange("originalPrice", undefined);
+            }
+          }}
+        >
+          <SelectTrigger data-testid="select-category">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="men">{t.nav.men}</SelectItem>
+            <SelectItem value="women">{t.nav.women}</SelectItem>
+            <SelectItem value="free">{t.nav.free}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {data.category === "free" && (
+        <div className="space-y-2">
+          <Label>{language === "ar" ? "القسم (رجال/نساء)" : "For Gender"}</Label>
+          <Select 
+            value={data.forGender || "men"} 
+            onValueChange={v => onChange("forGender", v)}
+          >
+            <SelectTrigger data-testid="select-for-gender">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="men">{t.nav.men}</SelectItem>
+              <SelectItem value="women">{t.nav.women}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      <div className="space-y-2">
+        <Label>{t.admin.subCategory}</Label>
+        <Select value={data.subCategory} onValueChange={v => onChange("subCategory", v)}>
+          <SelectTrigger data-testid="select-subcategory">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {subCategoriesByCategory[data.category as keyof typeof subCategoriesByCategory].map(sub => (
+              <SelectItem key={sub} value={sub}>
+                {t.subCategories[sub as keyof typeof t.subCategories]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="space-y-2">
+        <Label>{t.common.size}</Label>
+        <Select value={data.size} onValueChange={v => onChange("size", v)}>
+          <SelectTrigger data-testid="select-size">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {sizes.map(size => (
+              <SelectItem key={size} value={size}>{size}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label>{t.common.color}</Label>
+        <Select value={data.color} onValueChange={v => onChange("color", v)}>
+          <SelectTrigger data-testid="select-color">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {colors.map(color => (
+              <SelectItem key={color.value} value={color.value}>
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 rounded-full border" style={{ backgroundColor: color.value }} />
+                  {language === "ar" ? color.labelAr : color.labelEn}
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label>{t.common.condition}</Label>
+        <Select value={data.condition} onValueChange={v => onChange("condition", v)}>
+          <SelectTrigger data-testid="select-condition">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {conditions.map(cond => (
+              <SelectItem key={cond} value={cond}>
+                {t.condition[cond]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label>{t.admin.inStock}</Label>
+        <div className="flex items-center h-9 gap-2">
+          <Switch
+            checked={data.inStock}
+            onCheckedChange={v => onChange("inStock", v)}
+            data-testid="switch-in-stock"
+          />
+          <span className="text-sm text-muted-foreground">
+            {data.inStock ? t.common.available : t.common.unavailable}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div className="space-y-2">
+      <Label>{t.admin.imageUrl}</Label>
+      <div className="flex gap-2">
+        <Input
+          value={data.imageUrl}
+          onChange={e => onChange("imageUrl", e.target.value)}
+          placeholder="https://..."
+          dir="ltr"
+          className="flex-1"
+          data-testid="input-image-url"
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleImageUpload}
+          className="hidden"
+          data-testid="input-image-file"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          data-testid="button-upload-image"
+        >
+          {isUploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Upload className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
+      {data.imageUrl && (
+        <div className="mt-2 flex items-end gap-4">
+          <img
+            src={data.imageUrl}
+            alt="Preview"
+            className="w-24 h-24 object-cover rounded border"
+            data-testid="img-preview"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleAIAnalyze}
+            disabled={isAnalyzing || !data.imageUrl}
+            className="gap-2"
+            data-testid="button-ai-analyze"
+          >
+            {isAnalyzing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {language === "ar" ? "جاري التحليل..." : "Analyzing..."}
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                {language === "ar" ? "تحليل بالذكاء الاصطناعي" : "Analyze with AI"}
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+    </div>
+
+    <Button 
+      type="submit"
+      disabled={isSubmitting || isUploading || isAnalyzing}
+      className="w-full mt-4"
+      data-testid="button-submit-product"
+    >
+      {isSubmitting ? t.common.loading : submitLabel}
+    </Button>
+  </form>
+);
+}
+
 export default function AdminPage() {
   const { t, language, isRTL } = useLanguage();
   const { logout } = useAdmin();
@@ -319,504 +817,7 @@ export default function AdminPage() {
     URL.revokeObjectURL(url);
   };
 
-  const ProductForm = ({ 
-    data, 
-    onChange, 
-    onSubmit, 
-    isSubmitting,
-    submitLabel
-  }: { 
-    data: Omit<InsertProduct, "id"> | Product;
-    onChange: (field: keyof InsertProduct, value: unknown) => void;
-    onSubmit: () => void;
-    isSubmitting: boolean;
-    submitLabel: string;
-  }) => {
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const [isUploading, setIsUploading] = useState(false);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [brandOpen, setBrandOpen] = useState(false);
-
-    const handleAIAnalyze = async () => {
-      if (!data.imageUrl) {
-        toast({ 
-          title: language === "ar" ? "يرجى رفع صورة أولاً" : "Please upload an image first", 
-          variant: "destructive" 
-        });
-        return;
-      }
-
-      // Valid values for frontend validation
-      const validCategories = ["men", "women"];
-      const validSubCategoriesMap: Record<string, string[]> = {
-        men: ["pants", "tshirts", "shirts", "jackets"],
-        women: ["dresses", "blouses", "skirts", "pants", "jackets"],
-      };
-      const validConditions = ["excellent", "good", "fair"];
-      const validColorHexes = ["#000000", "#FFFFFF", "#1E3A5F", "#808080", "#8B4513", "#FF69B4", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
-
-      setIsAnalyzing(true);
-      try {
-        const response = await apiRequest("POST", "/api/analyze-image", { imageUrl: data.imageUrl });
-        const analysis = await response.json();
-        
-        let fieldsApplied = 0;
-        
-        // Apply brand if present
-        if (analysis.brand && typeof analysis.brand === "string") {
-          onChange("brand", analysis.brand);
-          fieldsApplied++;
-        }
-        
-        // Apply category first (affects subCategory validation)
-        let appliedCategory = data.category;
-        if (analysis.category && validCategories.includes(analysis.category)) {
-          onChange("category", analysis.category);
-          appliedCategory = analysis.category;
-          fieldsApplied++;
-        }
-        
-        // Apply color only if valid
-        if (analysis.colorHex && validColorHexes.includes(analysis.colorHex)) {
-          onChange("color", analysis.colorHex);
-          fieldsApplied++;
-        }
-        if (analysis.colorAr) {
-          onChange("colorAr", analysis.colorAr);
-        }
-        
-        // Apply subCategory only if valid for the category
-        const validSubs = validSubCategoriesMap[appliedCategory] || [];
-        if (analysis.subCategory && validSubs.includes(analysis.subCategory)) {
-          onChange("subCategory", analysis.subCategory);
-          fieldsApplied++;
-        }
-        
-        // Apply condition only if valid
-        if (analysis.condition && validConditions.includes(analysis.condition)) {
-          onChange("condition", analysis.condition);
-          fieldsApplied++;
-        }
-        
-        // Apply descriptions and names
-        if (analysis.descriptionEn) {
-          onChange("description", analysis.descriptionEn);
-          fieldsApplied++;
-        }
-        if (analysis.descriptionAr) {
-          onChange("descriptionAr", analysis.descriptionAr);
-          fieldsApplied++;
-        }
-        if (analysis.suggestedNameEn) {
-          onChange("name", analysis.suggestedNameEn);
-          fieldsApplied++;
-        }
-        if (analysis.suggestedNameAr) {
-          onChange("nameAr", analysis.suggestedNameAr);
-          fieldsApplied++;
-        }
-
-        if (fieldsApplied > 0) {
-          toast({ 
-            title: language === "ar" ? "تم التحليل بنجاح!" : "Analysis complete!",
-            description: language === "ar" 
-              ? `تم ملء ${fieldsApplied} حقول تلقائياً` 
-              : `${fieldsApplied} fields auto-filled`
-          });
-        } else {
-          toast({ 
-            title: language === "ar" ? "لم يتم العثور على بيانات" : "No data found",
-            description: language === "ar" 
-              ? "لم يتمكن الذكاء الاصطناعي من تحليل الصورة" 
-              : "AI could not analyze the image",
-            variant: "destructive"
-          });
-        }
-      } catch (error) {
-        console.error("AI analysis error:", error);
-        toast({ 
-          title: language === "ar" ? "فشل التحليل" : "Analysis failed", 
-          variant: "destructive" 
-        });
-      } finally {
-        setIsAnalyzing(false);
-      }
-    };
-
-    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-
-      setIsUploading(true);
-      try {
-        const formData = new FormData();
-        formData.append("image", file);
-
-        const response = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-          credentials: "include",
-        });
-
-        if (!response.ok) {
-          throw new Error("Upload failed");
-        }
-
-        const result = await response.json();
-        onChange("imageUrl", result.url);
-        toast({ title: language === "ar" ? "تم رفع الصورة بنجاح" : "Image uploaded successfully" });
-      } catch (error) {
-        console.error("Upload error:", error);
-        toast({ 
-          title: language === "ar" ? "فشل رفع الصورة" : "Image upload failed", 
-          variant: "destructive" 
-        });
-      } finally {
-        setIsUploading(false);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = "";
-        }
-      }
-    };
-
-    const handleFormSubmit = (e: React.FormEvent) => {
-      e.preventDefault();
-      onSubmit();
-    };
-
-    return (
-    <form onSubmit={handleFormSubmit} className="grid gap-4 py-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>{t.admin.productNameAr}</Label>
-          <Input
-            value={data.nameAr}
-            onChange={e => onChange("nameAr", e.target.value)}
-            placeholder="اسم المنتج بالعربي"
-            dir="rtl"
-            data-testid="input-product-name-ar"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label>{t.admin.productNameEn}</Label>
-          <Input
-            value={data.name}
-            onChange={e => onChange("name", e.target.value)}
-            placeholder="Product name in English"
-            dir="ltr"
-            data-testid="input-product-name-en"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label>{language === "ar" ? "البراند" : "Brand"}</Label>
-        <Popover open={brandOpen} onOpenChange={setBrandOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              role="combobox"
-              aria-expanded={brandOpen}
-              className="w-full justify-between font-normal"
-              data-testid="select-brand"
-            >
-              {data.brand || (language === "ar" ? "اختر البراند..." : "Select brand...")}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-full p-0" align="start">
-            <Command>
-              <CommandInput placeholder={language === "ar" ? "ابحث عن البراند..." : "Search brand..."} />
-              <CommandList className="max-h-[200px]">
-                <CommandEmpty>{language === "ar" ? "لا يوجد براند بهذا الاسم" : "No brand found"}</CommandEmpty>
-                <CommandGroup>
-                  <CommandItem
-                    value=""
-                    onSelect={() => {
-                      onChange("brand", "");
-                      setBrandOpen(false);
-                    }}
-                  >
-                    <Check className={cn("mr-2 h-4 w-4", !data.brand ? "opacity-100" : "opacity-0")} />
-                    {language === "ar" ? "بدون براند" : "No brand"}
-                  </CommandItem>
-                  {brands.map((brand) => (
-                    <CommandItem
-                      key={brand}
-                      value={brand}
-                      onSelect={() => {
-                        onChange("brand", brand);
-                        setBrandOpen(false);
-                      }}
-                    >
-                      <Check className={cn("mr-2 h-4 w-4", data.brand === brand ? "opacity-100" : "opacity-0")} />
-                      {brand}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>{t.admin.descriptionAr}</Label>
-          <Textarea
-            value={data.descriptionAr}
-            onChange={e => onChange("descriptionAr", e.target.value)}
-            placeholder="وصف المنتج بالعربي"
-            dir="rtl"
-            data-testid="input-description-ar"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label>{t.admin.descriptionEn}</Label>
-          <Textarea
-            value={data.description}
-            onChange={e => onChange("description", e.target.value)}
-            placeholder="Product description in English"
-            dir="ltr"
-            data-testid="input-description-en"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="space-y-2">
-          <Label>{t.admin.price}</Label>
-          <Input
-            type="number"
-            value={data.category === "free" ? 0 : data.price}
-            onChange={e => {
-              const newPrice = parseFloat(e.target.value) || 0;
-              onChange("price", newPrice);
-              if (newPrice === 0 && data.category !== "free") {
-                onChange("category", "free");
-                onChange("forGender", "men");
-              }
-            }}
-            min={0}
-            step={0.5}
-            disabled={data.category === "free"}
-            className={data.category === "free" ? "bg-muted" : ""}
-            data-testid="input-price"
-          />
-          {data.category === "free" && (
-            <p className="text-xs text-green-600">{language === "ar" ? "منتج مجاني - السعر 0" : "Free product - Price is 0"}</p>
-          )}
-        </div>
-        <div className="space-y-2">
-          <Label>{t.admin.originalPrice}</Label>
-          <Input
-            type="number"
-            value={data.category === "free" ? "" : (data.originalPrice || "")}
-            onChange={e => onChange("originalPrice", e.target.value ? parseFloat(e.target.value) : undefined)}
-            min={0}
-            step={0.5}
-            disabled={data.category === "free"}
-            className={data.category === "free" ? "bg-muted" : ""}
-            data-testid="input-original-price"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label>{t.admin.category}</Label>
-          <Select 
-            value={data.category} 
-            onValueChange={v => {
-              onChange("category", v);
-              if (v === "free") {
-                onChange("price", 0);
-                onChange("originalPrice", undefined);
-              }
-            }}
-          >
-            <SelectTrigger data-testid="select-category">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="men">{t.nav.men}</SelectItem>
-              <SelectItem value="women">{t.nav.women}</SelectItem>
-              <SelectItem value="free">{t.nav.free}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {data.category === "free" && (
-          <div className="space-y-2">
-            <Label>{language === "ar" ? "القسم (رجال/نساء)" : "For Gender"}</Label>
-            <Select 
-              value={data.forGender || "men"} 
-              onValueChange={v => onChange("forGender", v)}
-            >
-              <SelectTrigger data-testid="select-for-gender">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="men">{t.nav.men}</SelectItem>
-                <SelectItem value="women">{t.nav.women}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        <div className="space-y-2">
-          <Label>{t.admin.subCategory}</Label>
-          <Select value={data.subCategory} onValueChange={v => onChange("subCategory", v)}>
-            <SelectTrigger data-testid="select-subcategory">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {subCategoriesByCategory[data.category as keyof typeof subCategoriesByCategory].map(sub => (
-                <SelectItem key={sub} value={sub}>
-                  {t.subCategories[sub as keyof typeof t.subCategories]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="space-y-2">
-          <Label>{t.common.size}</Label>
-          <Select value={data.size} onValueChange={v => onChange("size", v)}>
-            <SelectTrigger data-testid="select-size">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sizes.map(size => (
-                <SelectItem key={size} value={size}>{size}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label>{t.common.color}</Label>
-          <Select value={data.color} onValueChange={v => onChange("color", v)}>
-            <SelectTrigger data-testid="select-color">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {colors.map(color => (
-                <SelectItem key={color.value} value={color.value}>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded-full border" style={{ backgroundColor: color.value }} />
-                    {language === "ar" ? color.labelAr : color.labelEn}
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label>{t.common.condition}</Label>
-          <Select value={data.condition} onValueChange={v => onChange("condition", v)}>
-            <SelectTrigger data-testid="select-condition">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {conditions.map(cond => (
-                <SelectItem key={cond} value={cond}>
-                  {t.condition[cond]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label>{t.admin.inStock}</Label>
-          <div className="flex items-center h-9 gap-2">
-            <Switch
-              checked={data.inStock}
-              onCheckedChange={v => onChange("inStock", v)}
-              data-testid="switch-in-stock"
-            />
-            <span className="text-sm text-muted-foreground">
-              {data.inStock ? t.common.available : t.common.unavailable}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label>{t.admin.imageUrl}</Label>
-        <div className="flex gap-2">
-          <Input
-            value={data.imageUrl}
-            onChange={e => onChange("imageUrl", e.target.value)}
-            placeholder="https://..."
-            dir="ltr"
-            className="flex-1"
-            data-testid="input-image-url"
-          />
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            className="hidden"
-            data-testid="input-image-file"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            data-testid="button-upload-image"
-          >
-            {isUploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Upload className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
-        {data.imageUrl && (
-          <div className="mt-2 flex items-end gap-4">
-            <img
-              src={data.imageUrl}
-              alt="Preview"
-              className="w-24 h-24 object-cover rounded border"
-              data-testid="img-preview"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleAIAnalyze}
-              disabled={isAnalyzing || !data.imageUrl}
-              className="gap-2"
-              data-testid="button-ai-analyze"
-            >
-              {isAnalyzing ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {language === "ar" ? "جاري التحليل..." : "Analyzing..."}
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  {language === "ar" ? "تحليل بالذكاء الاصطناعي" : "Analyze with AI"}
-                </>
-              )}
-            </Button>
-          </div>
-        )}
-      </div>
-
-      <Button 
-        type="submit"
-        disabled={isSubmitting || isUploading || isAnalyzing}
-        className="w-full mt-4"
-        data-testid="button-submit-product"
-      >
-        {isSubmitting ? t.common.loading : submitLabel}
-      </Button>
-    </form>
-  );
-  }
-
-  const DashboardContent = () => (
+const DashboardContent = () => (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold mb-2">
@@ -1774,6 +1775,9 @@ export default function AdminPage() {
               onSubmit={() => addMutation.mutate(formData)}
               isSubmitting={addMutation.isPending}
               submitLabel={t.common.add}
+              language={language}
+              t={t}
+              toast={toast}
             />
           </DialogContent>
         </Dialog>
@@ -1855,6 +1859,9 @@ export default function AdminPage() {
                                   onSubmit={() => updateMutation.mutate(editingProduct)}
                                   isSubmitting={updateMutation.isPending}
                                   submitLabel={t.common.save}
+                                  language={language}
+                                  t={t}
+                                  toast={toast}
                                 />
                               )}
                             </DialogContent>
