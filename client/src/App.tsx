@@ -15,6 +15,7 @@ import MenPage from "@/pages/men";
 import WomenPage from "@/pages/women";
 import FreePage from "@/pages/free";
 import CartPage from "@/pages/cart";
+import CheckoutPage from "@/pages/checkout";
 import ProductDetail from "@/pages/product-detail";
 import AdminPage from "@/pages/admin";
 import AdminLogin from "@/pages/admin-login";
@@ -28,6 +29,7 @@ function PublicRouter() {
       <Route path="/women" component={WomenPage} />
       <Route path="/free" component={FreePage} />
       <Route path="/cart" component={CartPage} />
+      <Route path="/checkout" component={CheckoutPage} />
       <Route path="/product/:id" component={ProductDetail} />
       <Route component={NotFound} />
     </Switch>

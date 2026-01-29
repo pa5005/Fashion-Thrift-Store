@@ -157,9 +157,11 @@ export default function CartPage() {
                     <span className="text-xl font-bold text-primary">{totalPrice + 2} {t.common.currency}</span>
                   </div>
                 </div>
-                <Button className="w-full" size="lg" data-testid="button-checkout">
-                  {language === "ar" ? "إتمام الطلب" : "Proceed to Checkout"}
-                </Button>
+                <Link href="/checkout">
+                  <Button className="w-full" size="lg" data-testid="button-checkout">
+                    {language === "ar" ? "إتمام الطلب" : "Proceed to Checkout"}
+                  </Button>
+                </Link>
                 <Link href="/">
                   <Button variant="outline" className="w-full gap-2">
                     {language === "ar" ? "متابعة التسوق" : "Continue Shopping"}
