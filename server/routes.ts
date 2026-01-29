@@ -307,7 +307,7 @@ export async function registerRoutes(
     }
   });
 
-  // Verify free product code (public endpoint)
+  // Verify free product code (public endpoint) - just validates, doesn't mark as used
   app.post("/api/verify-free-code", (req, res) => {
     const { code } = req.body;
     
@@ -319,12 +319,30 @@ export async function registerRoutes(
     const freeCode = freeCodes.get(upperCode);
     
     if (freeCode && !freeCode.used) {
-      // Mark code as used
-      freeCodes.set(upperCode, { ...freeCode, used: true });
-      return res.json({ valid: true });
+      // Just validate - don't mark as used yet
+      return res.json({ valid: true, code: upperCode });
     }
     
     return res.json({ valid: false });
+  });
+
+  // Mark free code as used when order is completed
+  app.post("/api/use-free-code", (req, res) => {
+    const { code } = req.body;
+    
+    if (!code) {
+      return res.status(400).json({ success: false, error: "Code is required" });
+    }
+    
+    const upperCode = code.toUpperCase().trim();
+    const freeCode = freeCodes.get(upperCode);
+    
+    if (freeCode && !freeCode.used) {
+      freeCodes.set(upperCode, { ...freeCode, used: true });
+      return res.json({ success: true });
+    }
+    
+    return res.json({ success: false, error: "Code already used or invalid" });
   });
 
   // Admin: Generate new free code

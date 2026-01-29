@@ -47,6 +47,8 @@ export default function ProductDetail() {
     },
     onSuccess: (data) => {
       if (data.valid) {
+        // Store verified code in localStorage for checkout
+        localStorage.setItem("verifiedFreeCode", data.code);
         setFreeCodeDialogOpen(false);
         setFreeCode("");
         setCodeError("");
@@ -56,7 +58,7 @@ export default function ProductDetail() {
           navigate("/checkout");
         }
       } else {
-        setCodeError(language === "ar" ? "الكود غير صحيح" : "Invalid code");
+        setCodeError(language === "ar" ? "الكود غير صحيح أو مستخدم" : "Invalid or used code");
       }
     },
     onError: () => {
@@ -251,7 +253,15 @@ export default function ProductDetail() {
                 disabled={!product.inStock}
                 onClick={() => {
                   if (isFree) {
-                    setFreeCodeDialogOpen(true);
+                    // Check if there's already a verified code stored
+                    const storedCode = localStorage.getItem("verifiedFreeCode");
+                    if (storedCode) {
+                      // Already verified, proceed to checkout
+                      addToCart(product);
+                      navigate("/checkout");
+                    } else {
+                      setFreeCodeDialogOpen(true);
+                    }
                   } else {
                     addToCart(product);
                     navigate("/checkout");

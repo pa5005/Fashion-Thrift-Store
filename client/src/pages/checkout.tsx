@@ -109,6 +109,17 @@ export default function CheckoutPage() {
         code: verificationCode,
       });
 
+      // If there's a verified free code, mark it as used
+      const storedFreeCode = localStorage.getItem("verifiedFreeCode");
+      if (storedFreeCode) {
+        try {
+          await apiRequest("POST", "/api/use-free-code", { code: storedFreeCode });
+          localStorage.removeItem("verifiedFreeCode");
+        } catch (e) {
+          console.error("Failed to mark free code as used", e);
+        }
+      }
+
       setOrderComplete(true);
       clearCart();
       toast({
