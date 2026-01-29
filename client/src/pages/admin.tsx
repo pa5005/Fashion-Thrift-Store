@@ -22,7 +22,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
 import { 
   Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
-  LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2
+  LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2, Download
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product, InsertProduct, SubCategory } from "@shared/schema";
@@ -244,6 +244,23 @@ export default function AdminPage() {
 
   const unusedCodesCount = freeCodes.filter(c => !c.used).length;
   const usedCodesCount = freeCodes.filter(c => c.used).length;
+
+  const downloadCodes = (onlyUnused: boolean = false) => {
+    const codesToDownload = onlyUnused 
+      ? freeCodes.filter(c => !c.used) 
+      : freeCodes;
+    
+    const content = codesToDownload.map(c => c.code).join('\n');
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = onlyUnused ? 'available-codes.txt' : 'all-codes.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   const ProductForm = ({ 
     data, 
@@ -1086,19 +1103,31 @@ export default function AdminPage() {
                     }
                   </p>
                 </div>
-                <Button
-                  onClick={() => generateCodesMutation.mutate()}
-                  disabled={generateCodesMutation.isPending}
-                  className="gap-2"
-                  data-testid="button-generate-codes"
-                >
-                  {generateCodesMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Plus className="w-4 h-4" />
-                  )}
-                  {language === "ar" ? "توليد 50 كود جديد" : "Generate 50 New Codes"}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => downloadCodes(true)}
+                    disabled={unusedCodesCount === 0}
+                    className="gap-2"
+                    data-testid="button-download-codes"
+                  >
+                    <Download className="w-4 h-4" />
+                    {language === "ar" ? "تحميل الأكواد المتاحة" : "Download Available Codes"}
+                  </Button>
+                  <Button
+                    onClick={() => generateCodesMutation.mutate()}
+                    disabled={generateCodesMutation.isPending}
+                    className="gap-2"
+                    data-testid="button-generate-codes"
+                  >
+                    {generateCodesMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Plus className="w-4 h-4" />
+                    )}
+                    {language === "ar" ? "توليد 50 كود جديد" : "Generate 50 New Codes"}
+                  </Button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
