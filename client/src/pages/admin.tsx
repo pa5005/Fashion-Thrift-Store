@@ -287,6 +287,7 @@ export default function AdminPage() {
         <Popover open={brandOpen} onOpenChange={setBrandOpen}>
           <PopoverTrigger asChild>
             <Button
+              type="button"
               variant="outline"
               role="combobox"
               aria-expanded={brandOpen}
