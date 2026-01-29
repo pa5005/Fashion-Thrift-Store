@@ -48,6 +48,7 @@ const colors = [
 const defaultProduct: Omit<InsertProduct, "id"> = {
   name: "",
   nameAr: "",
+  brand: "",
   description: "",
   descriptionAr: "",
   price: 0,
@@ -254,6 +255,17 @@ export default function AdminPage() {
             data-testid="input-product-name-en"
           />
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label>{language === "ar" ? "البراند" : "Brand"}</Label>
+        <Input
+          value={data.brand || ""}
+          onChange={e => onChange("brand", e.target.value)}
+          placeholder={language === "ar" ? "مثال: Nike, Zara, H&M" : "e.g. Nike, Zara, H&M"}
+          dir="ltr"
+          data-testid="input-brand"
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

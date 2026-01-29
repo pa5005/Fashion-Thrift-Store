@@ -24,6 +24,7 @@ export interface Product {
   id: string;
   name: string;
   nameAr: string;
+  brand?: string;
   description: string;
   descriptionAr: string;
   price: number;
@@ -41,6 +42,7 @@ export interface Product {
 export interface InsertProduct {
   name: string;
   nameAr: string;
+  brand?: string;
   description: string;
   descriptionAr: string;
   price: number;
@@ -58,6 +60,7 @@ export interface InsertProduct {
 export const insertProductSchema = z.object({
   name: z.string().min(1),
   nameAr: z.string().min(1),
+  brand: z.string().optional(),
   description: z.string().min(1),
   descriptionAr: z.string().min(1),
   price: z.number().min(0),

@@ -53,6 +53,9 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
         <CardContent className="p-4">
+          {product.brand && (
+            <p className="text-xs font-medium text-primary mb-1">{product.brand}</p>
+          )}
           <h3 className="font-semibold text-base mb-1 line-clamp-1 group-hover:text-primary transition-colors">
             {productName}
           </h3>
