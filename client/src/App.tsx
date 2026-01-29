@@ -26,6 +26,9 @@ import ReturnsPolicy from "@/pages/returns";
 import ShippingPolicy from "@/pages/shipping";
 import PaymentPolicy from "@/pages/payment";
 import CookiesPolicy from "@/pages/cookies";
+import DisclaimerPage from "@/pages/disclaimer";
+import AboutPage from "@/pages/about";
+import ContactPage from "@/pages/contact";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function PublicRouter() {
@@ -44,6 +47,9 @@ function PublicRouter() {
       <Route path="/shipping" component={ShippingPolicy} />
       <Route path="/payment" component={PaymentPolicy} />
       <Route path="/cookies" component={CookiesPolicy} />
+      <Route path="/disclaimer" component={DisclaimerPage} />
+      <Route path="/about" component={AboutPage} />
+      <Route path="/contact" component={ContactPage} />
       <Route component={NotFound} />
     </Switch>
   );
