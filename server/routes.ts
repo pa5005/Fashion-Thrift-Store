@@ -11,6 +11,18 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 // Store verification codes temporarily (in production, use Redis or database)
 const verificationCodes = new Map<string, { code: string; expires: number; orderData: any }>();
 
+// Store free product codes (admin generates these for customers)
+const freeCodes = new Map<string, { code: string; createdAt: number; used: boolean }>();
+
+function generateFreeCode(): string {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let code = "";
+  for (let i = 0; i < 8; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
 function generateVerificationCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
@@ -292,6 +304,50 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error uploading image:", error);
       res.status(500).json({ error: "Failed to upload image" });
+    }
+  });
+
+  // Verify free product code (public endpoint)
+  app.post("/api/verify-free-code", (req, res) => {
+    const { code } = req.body;
+    
+    if (!code) {
+      return res.status(400).json({ valid: false, error: "Code is required" });
+    }
+    
+    const upperCode = code.toUpperCase().trim();
+    const freeCode = freeCodes.get(upperCode);
+    
+    if (freeCode && !freeCode.used) {
+      // Mark code as used
+      freeCodes.set(upperCode, { ...freeCode, used: true });
+      return res.json({ valid: true });
+    }
+    
+    return res.json({ valid: false });
+  });
+
+  // Admin: Generate new free code
+  app.post("/api/admin/free-codes", requireAdmin, (req, res) => {
+    const code = generateFreeCode();
+    freeCodes.set(code, { code, createdAt: Date.now(), used: false });
+    res.json({ code, createdAt: Date.now(), used: false });
+  });
+
+  // Admin: List all free codes
+  app.get("/api/admin/free-codes", requireAdmin, (req, res) => {
+    const codes = Array.from(freeCodes.values()).sort((a, b) => b.createdAt - a.createdAt);
+    res.json(codes);
+  });
+
+  // Admin: Delete a free code
+  app.delete("/api/admin/free-codes/:code", requireAdmin, (req, res) => {
+    const code = req.params.code as string;
+    if (freeCodes.has(code)) {
+      freeCodes.delete(code);
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ error: "Code not found" });
     }
   });
 

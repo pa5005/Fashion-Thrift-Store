@@ -1,14 +1,25 @@
 import { Link, useParams, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, Zap } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, Zap, Gift, Loader2 } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import type { Product } from "@shared/schema";
 
 const conditionColors = {
@@ -24,6 +35,34 @@ export default function ProductDetail() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
+  
+  const [freeCodeDialogOpen, setFreeCodeDialogOpen] = useState(false);
+  const [freeCode, setFreeCode] = useState("");
+  const [codeError, setCodeError] = useState("");
+  
+  const verifyFreeCodeMutation = useMutation({
+    mutationFn: async (code: string) => {
+      const res = await apiRequest("POST", "/api/verify-free-code", { code });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.valid) {
+        setFreeCodeDialogOpen(false);
+        setFreeCode("");
+        setCodeError("");
+        const product = products.find((p) => p.id === params.id);
+        if (product) {
+          addToCart(product);
+          navigate("/checkout");
+        }
+      } else {
+        setCodeError(language === "ar" ? "الكود غير صحيح" : "Invalid code");
+      }
+    },
+    onError: () => {
+      setCodeError(language === "ar" ? "حدث خطأ، حاول مرة أخرى" : "Error occurred, try again");
+    },
+  });
   
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -211,13 +250,20 @@ export default function ProductDetail() {
                 className="w-full gap-2"
                 disabled={!product.inStock}
                 onClick={() => {
-                  addToCart(product);
-                  navigate("/checkout");
+                  if (isFree) {
+                    setFreeCodeDialogOpen(true);
+                  } else {
+                    addToCart(product);
+                    navigate("/checkout");
+                  }
                 }}
                 data-testid="button-buy-now"
               >
-                <Zap className="w-5 h-5" />
-                {language === "ar" ? "اشتري الآن" : "Buy Now"}
+                {isFree ? <Gift className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+                {isFree 
+                  ? (language === "ar" ? "احصل عليه الآن" : "Get it Now")
+                  : (language === "ar" ? "اشتري الآن" : "Buy Now")
+                }
               </Button>
               <Button 
                 size="lg" 
@@ -237,6 +283,54 @@ export default function ProductDetail() {
                 {isFree ? t.common.getFree : t.common.addToCart}
               </Button>
             </div>
+
+            <Dialog open={freeCodeDialogOpen} onOpenChange={setFreeCodeDialogOpen}>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>
+                    {language === "ar" ? "أدخل كود الحصول على المنتج" : "Enter Product Code"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {language === "ar" 
+                      ? "يرجى إدخال الكود الذي حصلت عليه للمتابعة"
+                      : "Please enter the code you received to continue"
+                    }
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="free-code">
+                      {language === "ar" ? "الكود" : "Code"}
+                    </Label>
+                    <Input
+                      id="free-code"
+                      value={freeCode}
+                      onChange={(e) => {
+                        setFreeCode(e.target.value);
+                        setCodeError("");
+                      }}
+                      placeholder={language === "ar" ? "أدخل الكود هنا" : "Enter code here"}
+                      className="text-center text-lg tracking-widest"
+                      data-testid="input-free-code"
+                    />
+                    {codeError && (
+                      <p className="text-sm text-destructive">{codeError}</p>
+                    )}
+                  </div>
+                  <Button
+                    className="w-full"
+                    onClick={() => verifyFreeCodeMutation.mutate(freeCode)}
+                    disabled={!freeCode.trim() || verifyFreeCodeMutation.isPending}
+                    data-testid="button-verify-free-code"
+                  >
+                    {verifyFreeCodeMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin ltr:mr-2 rtl:ml-2" />
+                    ) : null}
+                    {language === "ar" ? "تأكيد" : "Confirm"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
 
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="sm" className="gap-2" data-testid="button-favorite">
