@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -23,7 +23,8 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { 
   Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
   LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2, Download,
-  ShoppingCart, TrendingUp, Clock, Truck, CheckCircle2, XCircle, Eye, BarChart3, DollarSign, MapPin, Calendar, Sparkles
+  ShoppingCart, TrendingUp, Clock, Truck, CheckCircle2, XCircle, Eye, BarChart3, DollarSign, MapPin, Calendar, Sparkles,
+  Search, ChevronsLeft, ChevronsRight, Filter
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product, InsertProduct, SubCategory, Order, OrderStatus } from "@shared/schema";
@@ -649,6 +650,14 @@ export default function AdminPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [formData, setFormData] = useState<Omit<InsertProduct, "id">>(defaultProduct);
+  
+  const [productSearch, setProductSearch] = useState("");
+  const [productFilterCategory, setProductFilterCategory] = useState<string>("all");
+  const [productFilterSize, setProductFilterSize] = useState<string>("all");
+  const [productFilterColor, setProductFilterColor] = useState<string>("all");
+  const [productFilterStock, setProductFilterStock] = useState<string>("all");
+  const [productCurrentPage, setProductCurrentPage] = useState(1);
+  const PRODUCTS_PER_PAGE = 12;
 
   useDocumentTitle(
     language === "ar" ? "لوحة الإدارة - بالة ستور" : "Admin Panel - Bale Store",
@@ -658,6 +667,60 @@ export default function AdminPage() {
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
+
+  const filteredProducts = useMemo(() => {
+    let result = products;
+    
+    if (productSearch.trim()) {
+      const search = productSearch.toLowerCase().trim();
+      result = result.filter(p => 
+        p.name.toLowerCase().includes(search) ||
+        p.nameAr.includes(search) ||
+        (p.brand && p.brand.toLowerCase().includes(search)) ||
+        (p.description && p.description.toLowerCase().includes(search)) ||
+        (p.descriptionAr && p.descriptionAr.includes(search))
+      );
+    }
+    
+    if (productFilterCategory !== "all") {
+      result = result.filter(p => p.category === productFilterCategory);
+    }
+    
+    if (productFilterSize !== "all") {
+      result = result.filter(p => p.size === productFilterSize);
+    }
+    
+    if (productFilterColor !== "all") {
+      result = result.filter(p => p.color === productFilterColor);
+    }
+    
+    if (productFilterStock !== "all") {
+      result = result.filter(p => productFilterStock === "inStock" ? p.inStock : !p.inStock);
+    }
+    
+    return result;
+  }, [products, productSearch, productFilterCategory, productFilterSize, productFilterColor, productFilterStock]);
+
+  const totalProductPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
+  
+  const paginatedProducts = useMemo(() => {
+    const start = (productCurrentPage - 1) * PRODUCTS_PER_PAGE;
+    const end = start + PRODUCTS_PER_PAGE;
+    return filteredProducts.slice(start, end);
+  }, [filteredProducts, productCurrentPage]);
+
+  const handleProductPageChange = (page: number) => {
+    setProductCurrentPage(page);
+  };
+
+  const clearProductFilters = () => {
+    setProductSearch("");
+    setProductFilterCategory("all");
+    setProductFilterSize("all");
+    setProductFilterColor("all");
+    setProductFilterStock("all");
+    setProductCurrentPage(1);
+  };
 
   const addMutation = useMutation({
     mutationFn: async (product: Omit<InsertProduct, "id">) => {
@@ -1801,12 +1864,20 @@ const DashboardContent = () => (
     );
   };
 
+  const hasActiveFilters = productSearch.trim() !== "" || 
+    productFilterCategory !== "all" || 
+    productFilterSize !== "all" || 
+    productFilterColor !== "all" || 
+    productFilterStock !== "all";
+
   const productsContent = (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-2xl font-bold">{t.admin.products}</h2>
-          <p className="text-muted-foreground">{products.length} {language === "ar" ? "منتج" : "products"}</p>
+          <p className="text-muted-foreground">
+            {filteredProducts.length} / {products.length} {language === "ar" ? "منتج" : "products"}
+          </p>
         </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
@@ -1834,9 +1905,78 @@ const DashboardContent = () => (
       </div>
 
       <Card className="border-card-border">
+        <CardContent className="p-4 space-y-4">
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={language === "ar" ? "بحث عن منتج..." : "Search products..."}
+                value={productSearch}
+                onChange={(e) => {
+                  setProductSearch(e.target.value);
+                  setProductCurrentPage(1);
+                }}
+                className="ps-10"
+                data-testid="input-product-search"
+              />
+            </div>
+            
+            <div className="flex flex-wrap gap-2">
+              <Select value={productFilterCategory} onValueChange={(v) => { setProductFilterCategory(v); setProductCurrentPage(1); }}>
+                <SelectTrigger className="w-[140px]" data-testid="select-filter-category">
+                  <SelectValue placeholder={t.admin.category} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{language === "ar" ? "كل الأقسام" : "All Categories"}</SelectItem>
+                  <SelectItem value="men">{t.nav.men}</SelectItem>
+                  <SelectItem value="women">{t.nav.women}</SelectItem>
+                  <SelectItem value="free">{t.nav.free}</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={productFilterSize} onValueChange={(v) => { setProductFilterSize(v); setProductCurrentPage(1); }}>
+                <SelectTrigger className="w-[120px]" data-testid="select-filter-size">
+                  <SelectValue placeholder={t.common.size} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{language === "ar" ? "كل الأحجام" : "All Sizes"}</SelectItem>
+                  {sizes.map(size => (
+                    <SelectItem key={size} value={size}>{size}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={productFilterStock} onValueChange={(v) => { setProductFilterStock(v); setProductCurrentPage(1); }}>
+                <SelectTrigger className="w-[130px]" data-testid="select-filter-stock">
+                  <SelectValue placeholder={t.admin.inStock} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{language === "ar" ? "الكل" : "All Stock"}</SelectItem>
+                  <SelectItem value="inStock">{t.common.available}</SelectItem>
+                  <SelectItem value="outOfStock">{t.common.unavailable}</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {hasActiveFilters && (
+                <Button variant="outline" onClick={clearProductFilters} className="gap-2" data-testid="button-clear-filters">
+                  <X className="h-4 w-4" />
+                  {language === "ar" ? "مسح الفلاتر" : "Clear"}
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-card-border">
         <CardContent className="p-0">
-          {products.length === 0 ? (
-            <p className="text-center text-muted-foreground py-12">{t.admin.noProducts}</p>
+          {filteredProducts.length === 0 ? (
+            <p className="text-center text-muted-foreground py-12">
+              {hasActiveFilters 
+                ? (language === "ar" ? "لا توجد منتجات تطابق البحث" : "No products match your search")
+                : t.admin.noProducts
+              }
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -1851,7 +1991,7 @@ const DashboardContent = () => (
                   </tr>
                 </thead>
                 <tbody>
-                  {products.map(product => (
+                  {paginatedProducts.map(product => (
                     <tr key={product.id} className="border-b hover:bg-muted/30" data-testid={`row-product-${product.id}`}>
                       <td className="p-4">
                         <div className="flex items-center gap-3">
@@ -1958,6 +2098,76 @@ const DashboardContent = () => (
           )}
         </CardContent>
       </Card>
+
+      {totalProductPages > 1 && (
+        <div className="flex items-center justify-center gap-1" data-testid="admin-pagination-container">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => handleProductPageChange(1)}
+            disabled={productCurrentPage === 1}
+            data-testid="button-admin-first-page"
+          >
+            {isRTL ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+          </Button>
+          
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => handleProductPageChange(productCurrentPage - 1)}
+            disabled={productCurrentPage === 1}
+            data-testid="button-admin-prev-page"
+          >
+            {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </Button>
+
+          <div className="flex items-center gap-1">
+            {Array.from({ length: Math.min(7, totalProductPages) }, (_, i) => {
+              let pageNum: number;
+              if (totalProductPages <= 7) {
+                pageNum = i + 1;
+              } else if (productCurrentPage <= 4) {
+                pageNum = i + 1;
+              } else if (productCurrentPage >= totalProductPages - 3) {
+                pageNum = totalProductPages - 6 + i;
+              } else {
+                pageNum = productCurrentPage - 3 + i;
+              }
+              return (
+                <Button
+                  key={pageNum}
+                  variant={productCurrentPage === pageNum ? "default" : "outline"}
+                  size="icon"
+                  onClick={() => handleProductPageChange(pageNum)}
+                  data-testid={`button-admin-page-${pageNum}`}
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
+          </div>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => handleProductPageChange(productCurrentPage + 1)}
+            disabled={productCurrentPage === totalProductPages}
+            data-testid="button-admin-next-page"
+          >
+            {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </Button>
+          
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => handleProductPageChange(totalProductPages)}
+            disabled={productCurrentPage === totalProductPages}
+            data-testid="button-admin-last-page"
+          >
+            {isRTL ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
+          </Button>
+        </div>
+      )}
     </div>
   );
 
