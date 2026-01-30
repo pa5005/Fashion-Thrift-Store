@@ -1,7 +1,12 @@
-import { type User, type InsertUser, type Product, type InsertProduct, users, products } from "@shared/schema";
+import { 
+  type User, type InsertUser, 
+  type Product, type InsertProduct, 
+  type FreeCode, type InsertFreeCode,
+  type Order, type InsertOrder,
+  users, products, freeCodes, orders 
+} from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
-import { randomUUID } from "crypto";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -13,6 +18,19 @@ export interface IStorage {
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, product: Partial<Product>): Promise<Product | undefined>;
   deleteProduct(id: string): Promise<boolean>;
+  // Free codes
+  getFreeCode(code: string): Promise<FreeCode | undefined>;
+  getAllFreeCodes(): Promise<FreeCode[]>;
+  createFreeCode(code: string): Promise<FreeCode>;
+  markFreeCodeUsed(code: string): Promise<FreeCode | undefined>;
+  deleteFreeCode(code: string): Promise<boolean>;
+  // Orders
+  getOrder(id: string): Promise<Order | undefined>;
+  getOrderByNumber(orderNumber: string): Promise<Order | undefined>;
+  getAllOrders(): Promise<Order[]>;
+  createOrder(order: InsertOrder): Promise<Order>;
+  updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
+  getOrderCount(): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -61,6 +79,73 @@ export class DatabaseStorage implements IStorage {
   async deleteProduct(id: string): Promise<boolean> {
     const result = await db.delete(products).where(eq(products.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Free codes methods
+  async getFreeCode(code: string): Promise<FreeCode | undefined> {
+    const [freeCode] = await db.select().from(freeCodes).where(eq(freeCodes.code, code));
+    return freeCode;
+  }
+
+  async getAllFreeCodes(): Promise<FreeCode[]> {
+    return db.select().from(freeCodes).orderBy(desc(freeCodes.createdAt));
+  }
+
+  async createFreeCode(code: string): Promise<FreeCode> {
+    const [freeCode] = await db.insert(freeCodes).values({
+      code,
+      createdAt: Date.now(),
+      used: false,
+    }).returning();
+    return freeCode;
+  }
+
+  async markFreeCodeUsed(code: string): Promise<FreeCode | undefined> {
+    const [freeCode] = await db
+      .update(freeCodes)
+      .set({ used: true })
+      .where(eq(freeCodes.code, code))
+      .returning();
+    return freeCode;
+  }
+
+  async deleteFreeCode(code: string): Promise<boolean> {
+    const result = await db.delete(freeCodes).where(eq(freeCodes.code, code)).returning();
+    return result.length > 0;
+  }
+
+  // Orders methods
+  async getOrder(id: string): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    return order;
+  }
+
+  async getOrderByNumber(orderNumber: string): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber));
+    return order;
+  }
+
+  async getAllOrders(): Promise<Order[]> {
+    return db.select().from(orders).orderBy(desc(orders.createdAt));
+  }
+
+  async createOrder(insertOrder: InsertOrder): Promise<Order> {
+    const [order] = await db.insert(orders).values(insertOrder).returning();
+    return order;
+  }
+
+  async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
+    const [order] = await db
+      .update(orders)
+      .set({ status, updatedAt: Date.now() })
+      .where(eq(orders.id, id))
+      .returning();
+    return order;
+  }
+
+  async getOrderCount(): Promise<number> {
+    const allOrders = await db.select().from(orders);
+    return allOrders.length;
   }
 }
 

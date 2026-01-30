@@ -5,7 +5,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import multer, { FileFilterCallback } from "multer";
 import { randomUUID } from "crypto";
 import { Resend } from "resend";
-import type { Order, OrderStatus, OrderItem } from "@shared/schema";
+import type { OrderStatus, OrderItem, OrderWithItems } from "@shared/schema";
 import { openai } from "./replit_integrations/image/client";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -13,21 +13,14 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 // Store verification codes temporarily (in production, use Redis or database)
 const verificationCodes = new Map<string, { code: string; expires: number; orderData: any }>();
 
-// Store free product codes (admin generates these for customers)
-const freeCodes = new Map<string, { code: string; createdAt: number; used: boolean }>();
-
-// Store orders (in production, use database)
-const orders = new Map<string, Order>();
-let orderCounter = 1000;
-
 // Rate limiting for screenshot uploads (IP-based)
 const screenshotRateLimits = new Map<string, { count: number; resetAt: number }>();
 const SCREENSHOT_RATE_LIMIT = 3; // Max 3 uploads per hour
 const SCREENSHOT_RATE_WINDOW = 60 * 60 * 1000; // 1 hour in milliseconds
 
-function generateOrderNumber(): string {
-  orderCounter++;
-  return `BL${orderCounter}`;
+async function generateOrderNumber(): Promise<string> {
+  const count = await storage.getOrderCount();
+  return `BL${1000 + count + 1}`;
 }
 
 function generateFreeCode(): string {
@@ -191,12 +184,10 @@ export async function registerRoutes(
       verificationCodes.delete(email);
       
       // Save order to storage
-      const orderId = randomUUID();
-      const orderNumber = generateOrderNumber();
+      const orderNumber = await generateOrderNumber();
       const orderData = stored.orderData;
       
-      const newOrder: Order = {
-        id: orderId,
+      const newOrder = await storage.createOrder({
         orderNumber,
         customerName: orderData.name,
         customerEmail: email,
@@ -204,16 +195,14 @@ export async function registerRoutes(
         city: orderData.city,
         address: orderData.address,
         notes: orderData.notes,
-        items: orderData.items as OrderItem[],
+        items: JSON.stringify(orderData.items as OrderItem[]),
         subtotal: orderData.total - orderData.shippingCost,
         shippingCost: orderData.shippingCost,
         total: orderData.total,
         status: "confirmed",
         createdAt: Date.now(),
         updatedAt: Date.now(),
-      };
-      
-      orders.set(orderId, newOrder);
+      });
       
       res.json({ success: true, message: "Order confirmed", orderData: stored.orderData, orderNumber });
     } catch (error) {
@@ -417,7 +406,7 @@ export async function registerRoutes(
 
       // Generate a free code for this user
       const code = generateFreeCode();
-      freeCodes.set(code, { code, createdAt: Date.now(), used: false });
+      await storage.createFreeCode(code);
 
       res.json({ 
         imageUrl, 
@@ -573,7 +562,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
   });
 
   // Verify free product code (public endpoint) - just validates, doesn't mark as used
-  app.post("/api/verify-free-code", (req, res) => {
+  app.post("/api/verify-free-code", async (req, res) => {
     const { code } = req.body;
     
     if (!code) {
@@ -581,7 +570,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
     }
     
     const upperCode = code.toUpperCase().trim();
-    const freeCode = freeCodes.get(upperCode);
+    const freeCode = await storage.getFreeCode(upperCode);
     
     if (freeCode && !freeCode.used) {
       // Just validate - don't mark as used yet
@@ -592,7 +581,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
   });
 
   // Mark free code as used when order is completed
-  app.post("/api/use-free-code", (req, res) => {
+  app.post("/api/use-free-code", async (req, res) => {
     const { code } = req.body;
     
     if (!code) {
@@ -600,10 +589,10 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
     }
     
     const upperCode = code.toUpperCase().trim();
-    const freeCode = freeCodes.get(upperCode);
+    const freeCode = await storage.getFreeCode(upperCode);
     
     if (freeCode && !freeCode.used) {
-      freeCodes.set(upperCode, { ...freeCode, used: true });
+      await storage.markFreeCodeUsed(upperCode);
       return res.json({ success: true });
     }
     
@@ -611,42 +600,44 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
   });
 
   // Admin: Generate new free code
-  app.post("/api/admin/free-codes", requireAdmin, (req, res) => {
+  app.post("/api/admin/free-codes", requireAdmin, async (req, res) => {
     const code = generateFreeCode();
-    freeCodes.set(code, { code, createdAt: Date.now(), used: false });
-    res.json({ code, createdAt: Date.now(), used: false });
+    const freeCode = await storage.createFreeCode(code);
+    res.json(freeCode);
   });
 
   // Admin: Generate batch of free codes (50 at once)
-  app.post("/api/admin/free-codes/batch", requireAdmin, (req, res) => {
+  app.post("/api/admin/free-codes/batch", requireAdmin, async (req, res) => {
     const count = req.body.count || 50;
     const newCodes = [];
+    const existingCodes = await storage.getAllFreeCodes();
+    const existingSet = new Set(existingCodes.map(c => c.code));
     
     for (let i = 0; i < count; i++) {
       let code = generateFreeCode();
       // Ensure unique code
-      while (freeCodes.has(code)) {
+      while (existingSet.has(code)) {
         code = generateFreeCode();
       }
-      const codeData = { code, createdAt: Date.now(), used: false };
-      freeCodes.set(code, codeData);
-      newCodes.push(codeData);
+      existingSet.add(code);
+      const freeCode = await storage.createFreeCode(code);
+      newCodes.push(freeCode);
     }
     
     res.json({ count: newCodes.length, codes: newCodes });
   });
 
   // Admin: List all free codes
-  app.get("/api/admin/free-codes", requireAdmin, (req, res) => {
-    const codes = Array.from(freeCodes.values()).sort((a, b) => b.createdAt - a.createdAt);
+  app.get("/api/admin/free-codes", requireAdmin, async (req, res) => {
+    const codes = await storage.getAllFreeCodes();
     res.json(codes);
   });
 
   // Admin: Delete a free code
-  app.delete("/api/admin/free-codes/:code", requireAdmin, (req, res) => {
+  app.delete("/api/admin/free-codes/:code", requireAdmin, async (req, res) => {
     const code = req.params.code as string;
-    if (freeCodes.has(code)) {
-      freeCodes.delete(code);
+    const deleted = await storage.deleteFreeCode(code);
+    if (deleted) {
       res.json({ success: true });
     } else {
       res.status(404).json({ error: "Code not found" });
@@ -654,24 +645,33 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
   });
 
   // Admin: Get all orders
-  app.get("/api/admin/orders", requireAdmin, (req, res) => {
-    const allOrders = Array.from(orders.values()).sort((a, b) => b.createdAt - a.createdAt);
-    res.json(allOrders);
+  app.get("/api/admin/orders", requireAdmin, async (req, res) => {
+    const allOrders = await storage.getAllOrders();
+    // Parse items JSON for each order
+    const ordersWithItems: OrderWithItems[] = allOrders.map(order => ({
+      ...order,
+      items: JSON.parse(order.items) as OrderItem[]
+    }));
+    res.json(ordersWithItems);
   });
 
   // Admin: Get order by ID
-  app.get("/api/admin/orders/:id", requireAdmin, (req, res) => {
+  app.get("/api/admin/orders/:id", requireAdmin, async (req, res) => {
     const orderId = req.params.id as string;
-    const order = orders.get(orderId);
+    const order = await storage.getOrder(orderId);
     if (order) {
-      res.json(order);
+      const orderWithItems: OrderWithItems = {
+        ...order,
+        items: JSON.parse(order.items) as OrderItem[]
+      };
+      res.json(orderWithItems);
     } else {
       res.status(404).json({ error: "Order not found" });
     }
   });
 
   // Admin: Update order status
-  app.patch("/api/admin/orders/:id/status", requireAdmin, (req, res) => {
+  app.patch("/api/admin/orders/:id/status", requireAdmin, async (req, res) => {
     const orderId = req.params.id as string;
     const { status } = req.body;
     const validStatuses: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
@@ -680,22 +680,24 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
       return res.status(400).json({ error: "Invalid status" });
     }
     
-    const order = orders.get(orderId);
+    const order = await storage.updateOrderStatus(orderId, status);
     if (order) {
-      order.status = status;
-      order.updatedAt = Date.now();
-      orders.set(orderId, order);
-      res.json(order);
+      const orderWithItems: OrderWithItems = {
+        ...order,
+        items: JSON.parse(order.items) as OrderItem[]
+      };
+      res.json(orderWithItems);
     } else {
       res.status(404).json({ error: "Order not found" });
     }
   });
 
-  // Admin: Delete order
-  app.delete("/api/admin/orders/:id", requireAdmin, (req, res) => {
+  // Admin: Delete order (soft delete by setting status to cancelled)
+  app.delete("/api/admin/orders/:id", requireAdmin, async (req, res) => {
     const orderId = req.params.id as string;
-    if (orders.has(orderId)) {
-      orders.delete(orderId);
+    const order = await storage.getOrder(orderId);
+    if (order) {
+      await storage.updateOrderStatus(orderId, "cancelled");
       res.json({ success: true });
     } else {
       res.status(404).json({ error: "Order not found" });
@@ -703,15 +705,21 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
   });
 
   // Admin: Get sales statistics
-  app.get("/api/admin/sales/stats", requireAdmin, (req, res) => {
-    const allOrders = Array.from(orders.values());
+  app.get("/api/admin/sales/stats", requireAdmin, async (req, res) => {
+    const dbOrders = await storage.getAllOrders();
+    // Parse items for each order
+    const allOrders: OrderWithItems[] = dbOrders.map(order => ({
+      ...order,
+      items: JSON.parse(order.items) as OrderItem[]
+    }));
+    
     const now = Date.now();
     const todayStart = new Date().setHours(0, 0, 0, 0);
     const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
     const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
     
     const completedStatuses: OrderStatus[] = ["confirmed", "processing", "shipped", "delivered"];
-    const completedOrders = allOrders.filter(o => completedStatuses.includes(o.status));
+    const completedOrders = allOrders.filter(o => completedStatuses.includes(o.status as OrderStatus));
     
     const todayOrders = completedOrders.filter(o => o.createdAt >= todayStart);
     const weekOrders = completedOrders.filter(o => o.createdAt >= weekAgo);
@@ -755,7 +763,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
     // Top selling products
     const productSales = new Map<string, { name: string; nameAr: string; count: number; revenue: number }>();
     completedOrders.forEach(order => {
-      order.items.forEach(item => {
+      order.items.forEach((item: OrderItem) => {
         const existing = productSales.get(item.id) || { name: item.name, nameAr: item.nameAr, count: 0, revenue: 0 };
         existing.count++;
         existing.revenue += item.price;

@@ -49,6 +49,16 @@ export const insertProductSchema = createInsertSchema(products).omit({
   id: true,
 });
 
+// Free codes table
+export const freeCodes = pgTable("free_codes", {
+  code: varchar("code").primaryKey(),
+  createdAt: integer("created_at").notNull(),
+  used: boolean("used").notNull().default(false),
+});
+
+export type FreeCode = typeof freeCodes.$inferSelect;
+export type InsertFreeCode = typeof freeCodes.$inferInsert;
+
 // Order types
 export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
 
@@ -59,20 +69,29 @@ export interface OrderItem {
   price: number;
 }
 
-export interface Order {
-  id: string;
-  orderNumber: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  city: string;
-  address: string;
-  notes?: string;
+// Orders table
+export const orders = pgTable("orders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orderNumber: varchar("order_number").notNull().unique(),
+  customerName: text("customer_name").notNull(),
+  customerEmail: text("customer_email").notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  city: text("city").notNull(),
+  address: text("address").notNull(),
+  notes: text("notes"),
+  items: text("items").notNull(), // JSON string of OrderItem[]
+  subtotal: real("subtotal").notNull(),
+  shippingCost: real("shipping_cost").notNull(),
+  total: real("total").notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export type Order = typeof orders.$inferSelect;
+export type InsertOrder = typeof orders.$inferInsert;
+
+// Helper interface for Order with parsed items
+export interface OrderWithItems extends Omit<Order, 'items'> {
   items: OrderItem[];
-  subtotal: number;
-  shippingCost: number;
-  total: number;
-  status: OrderStatus;
-  createdAt: number;
-  updatedAt: number;
 }
