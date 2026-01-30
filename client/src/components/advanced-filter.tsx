@@ -22,7 +22,7 @@ import { useLanguage } from "@/contexts/language-context";
 import type { Product, SubCategory } from "@shared/schema";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
-const sizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+const sizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "28", "30", "32", "34", "36", "38", "40", "42", "44"];
 const conditions = ["excellent", "good", "fair"];
 
 const colors = [
