@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/product-grid";
-import { CategoryFilter } from "@/components/category-filter";
+import { AdvancedFilter } from "@/components/advanced-filter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Gift, Users, ShoppingBag } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { cn } from "@/lib/utils";
-import type { Product, SubCategory } from "@shared/schema";
+import type { Product } from "@shared/schema";
 
 type GenderFilter = "all" | "men" | "women";
 
@@ -21,7 +21,6 @@ export default function FreePage() {
   );
 
   const [genderFilter, setGenderFilter] = useState<GenderFilter>("all");
-  const [activeFilter, setActiveFilter] = useState<SubCategory | "all">("all");
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -33,9 +32,11 @@ export default function FreePage() {
     ? freeProducts 
     : freeProducts.filter((p) => p.forGender === genderFilter);
 
-  const filteredProducts = activeFilter === "all" 
-    ? genderFilteredProducts 
-    : genderFilteredProducts.filter((p) => p.subCategory === activeFilter);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>(genderFilteredProducts);
+
+  useEffect(() => {
+    setFilteredProducts(genderFilteredProducts);
+  }, [products, genderFilter]);
 
   const menCount = freeProducts.filter((p) => p.forGender === "men").length;
   const womenCount = freeProducts.filter((p) => p.forGender === "women").length;
@@ -62,10 +63,7 @@ export default function FreePage() {
         <div className="flex flex-wrap gap-3 mb-6">
           <Button
             variant={genderFilter === "all" ? "default" : "outline"}
-            onClick={() => {
-              setGenderFilter("all");
-              setActiveFilter("all");
-            }}
+            onClick={() => setGenderFilter("all")}
             className={cn("gap-2", genderFilter === "all" && "bg-emerald-600 hover:bg-emerald-700")}
             data-testid="button-filter-all"
           >
@@ -74,10 +72,7 @@ export default function FreePage() {
           </Button>
           <Button
             variant={genderFilter === "men" ? "default" : "outline"}
-            onClick={() => {
-              setGenderFilter("men");
-              setActiveFilter("all");
-            }}
+            onClick={() => setGenderFilter("men")}
             className={cn("gap-2", genderFilter === "men" && "bg-blue-600 hover:bg-blue-700")}
             data-testid="button-filter-men"
           >
@@ -86,10 +81,7 @@ export default function FreePage() {
           </Button>
           <Button
             variant={genderFilter === "women" ? "default" : "outline"}
-            onClick={() => {
-              setGenderFilter("women");
-              setActiveFilter("all");
-            }}
+            onClick={() => setGenderFilter("women")}
             className={cn("gap-2", genderFilter === "women" && "bg-pink-600 hover:bg-pink-700")}
             data-testid="button-filter-women"
           >
@@ -98,10 +90,10 @@ export default function FreePage() {
           </Button>
         </div>
 
-        <CategoryFilter
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
+        <AdvancedFilter
+          products={genderFilteredProducts}
           categoryType={genderFilter === "men" ? "men" : genderFilter === "women" ? "women" : "free"}
+          onFilteredProducts={setFilteredProducts}
         />
 
         {filteredProducts.length === 0 && !isLoading ? (

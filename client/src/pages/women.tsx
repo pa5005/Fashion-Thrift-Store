@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/product-grid";
-import { CategoryFilter } from "@/components/category-filter";
+import { AdvancedFilter } from "@/components/advanced-filter";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
-import type { Product, SubCategory } from "@shared/schema";
+import type { Product } from "@shared/schema";
 
 export default function WomenPage() {
   const { t, language } = useLanguage();
@@ -14,16 +14,16 @@ export default function WomenPage() {
     language === "ar" ? t.womenPage.metaDesc : t.womenPage.metaDesc
   );
 
-  const [activeFilter, setActiveFilter] = useState<SubCategory | "all">("all");
-
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
 
   const womenProducts = products.filter((p) => p.category === "women" && p.price > 0);
-  const filteredProducts = activeFilter === "all" 
-    ? womenProducts 
-    : womenProducts.filter((p) => p.subCategory === activeFilter);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>(womenProducts);
+
+  useEffect(() => {
+    setFilteredProducts(womenProducts);
+  }, [products]);
 
   return (
     <div className="min-h-screen py-8">
@@ -38,16 +38,16 @@ export default function WomenPage() {
             <div>
               <h1 className="text-3xl font-bold">{t.womenPage.title}</h1>
               <p className="text-muted-foreground">
-                {womenProducts.length} {language === "ar" ? "منتج متوفر" : "products available"}
+                {filteredProducts.length} / {womenProducts.length} {language === "ar" ? "منتج" : "products"}
               </p>
             </div>
           </div>
         </div>
 
-        <CategoryFilter
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
+        <AdvancedFilter
+          products={womenProducts}
           categoryType="women"
+          onFilteredProducts={setFilteredProducts}
         />
 
         <ProductGrid products={filteredProducts} isLoading={isLoading} />
