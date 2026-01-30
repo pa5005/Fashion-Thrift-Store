@@ -1,8 +1,7 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/product-grid";
 import { AdvancedFilter } from "@/components/advanced-filter";
-import { Pagination } from "@/components/pagination";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Gift, Users, ShoppingBag } from "lucide-react";
@@ -11,11 +10,9 @@ import { useLanguage } from "@/contexts/language-context";
 import type { Product } from "@shared/schema";
 
 type GenderFilter = "all" | "men" | "women";
-const PRODUCTS_PER_PAGE = 12;
 
 export default function FreePage() {
   const { t, language } = useLanguage();
-  const [currentPage, setCurrentPage] = useState(1);
 
   useDocumentTitle(
     language === "ar" ? "القسم المجاني - بالة ستور" : "Free Section - Bale Store",
@@ -39,23 +36,6 @@ export default function FreePage() {
   useEffect(() => {
     setFilteredProducts(genderFilteredProducts);
   }, [products, genderFilter]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filteredProducts.length]);
-
-  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
-  
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
-    const end = start + PRODUCTS_PER_PAGE;
-    return filteredProducts.slice(start, end);
-  }, [filteredProducts, currentPage]);
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
 
   const menCount = freeProducts.filter((p) => p.forGender === "men").length;
   const womenCount = freeProducts.filter((p) => p.forGender === "women").length;
@@ -125,14 +105,7 @@ export default function FreePage() {
             </CardContent>
           </Card>
         ) : (
-          <>
-            <ProductGrid products={paginatedProducts} isLoading={isLoading} />
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={handlePageChange}
-            />
-          </>
+          <ProductGrid products={filteredProducts} isLoading={isLoading} />
         )}
       </div>
     </div>

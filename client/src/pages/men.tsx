@@ -1,17 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/product-grid";
 import { AdvancedFilter } from "@/components/advanced-filter";
-import { Pagination } from "@/components/pagination";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import type { Product } from "@shared/schema";
 
-const PRODUCTS_PER_PAGE = 12;
-
 export default function MenPage() {
   const { t, language } = useLanguage();
-  const [currentPage, setCurrentPage] = useState(1);
   
   useDocumentTitle(
     language === "ar" ? "قسم الرجال - بالة ستور" : "Men's Section - Bale Store",
@@ -28,23 +24,6 @@ export default function MenPage() {
   useEffect(() => {
     setFilteredProducts(menProducts);
   }, [products]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filteredProducts.length]);
-
-  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
-  
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
-    const end = start + PRODUCTS_PER_PAGE;
-    return filteredProducts.slice(start, end);
-  }, [filteredProducts, currentPage]);
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
 
   return (
     <div className="min-h-screen py-8">
@@ -71,13 +50,7 @@ export default function MenPage() {
           onFilteredProducts={setFilteredProducts}
         />
 
-        <ProductGrid products={paginatedProducts} isLoading={isLoading} />
-        
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-        />
+        <ProductGrid products={filteredProducts} isLoading={isLoading} />
       </div>
     </div>
   );
