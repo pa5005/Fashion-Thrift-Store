@@ -1,6 +1,6 @@
 import { Link, useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,10 @@ export default function ProductDetail() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
+  
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [params.id]);
   
   const [freeCodeDialogOpen, setFreeCodeDialogOpen] = useState(false);
   const [freeCode, setFreeCode] = useState("");
