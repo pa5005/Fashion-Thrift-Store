@@ -64,8 +64,8 @@ interface AdvancedFilterProps {
 }
 
 const menSubCategories: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "jackets", "accessories"];
-const womenSubCategories: (SubCategory | "all")[] = ["all", "dresses", "blouses", "skirts", "pants", "jackets", "accessories"];
-const freeSubCategories: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "dresses", "blouses", "accessories"];
+const womenSubCategories: (SubCategory | "all")[] = ["all", "dresses", "blouses", "skirts", "pants", "jackets", "khaleeji", "accessories"];
+const freeSubCategories: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "dresses", "blouses", "khaleeji", "accessories"];
 
 export function AdvancedFilter({ products, categoryType, onFilteredProducts }: AdvancedFilterProps) {
   const { t, language } = useLanguage();

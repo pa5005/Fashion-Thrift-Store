@@ -435,7 +435,7 @@ export async function registerRoutes(
 
       // Valid values for validation
       const validCategories = ["men", "women"];
-      const validSubCategories = ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "accessories"];
+      const validSubCategories = ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "khaleeji", "accessories"];
       const validConditions = ["excellent", "good", "fair"];
       const colorMap: Record<string, { hex: string; ar: string }> = {
         "black": { hex: "#000000", ar: "أسود" },
@@ -461,7 +461,7 @@ export async function registerRoutes(
   "brand": "Brand name if visible, otherwise empty string",
   "color": "Primary color in lowercase English: black, white, navy, gray, brown, pink, red, green, blue, or yellow",
   "category": "men or women",
-  "subCategory": "pants, tshirts, shirts, jackets, dresses, blouses, skirts, or accessories",
+  "subCategory": "pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories",
   "descriptionEn": "Brief description in English (2-3 sentences)",
   "descriptionAr": "Brief description in Arabic (2-3 sentences)",
   "suggestedNameEn": "Catchy product name in English",
@@ -577,7 +577,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
 
       // Valid values for validation
       const validCategories = ["men", "women"];
-      const validSubCategories = ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "accessories"];
+      const validSubCategories = ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "khaleeji", "accessories"];
       const validConditions = ["excellent", "good", "fair"];
       const colorMap: Record<string, { hex: string; ar: string }> = {
         "black": { hex: "#000000", ar: "أسود" },
@@ -624,7 +624,7 @@ Look at every image carefully and return ONLY a valid JSON object with these exa
   "brand": "Brand name if visible in ANY image, otherwise empty string",
   "color": "Primary/dominant color in lowercase English (e.g., black, white, navy, gray, brown, beige, pink, red, green, blue, yellow, purple, orange, multicolor)",
   "category": "men or women",
-  "subCategory": "pants, tshirts, shirts, jackets, dresses, blouses, skirts, or accessories",
+  "subCategory": "pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories",
   "descriptionEn": "Detailed description in English (3-4 sentences) based on ALL images",
   "descriptionAr": "Detailed description in Arabic (3-4 sentences) based on ALL images",
   "suggestedNameEn": "Catchy product name in English",

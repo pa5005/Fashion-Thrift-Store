@@ -31,8 +31,8 @@ import type { Product, InsertProduct, SubCategory, Order, OrderStatus } from "@s
 
 const subCategoriesByCategory = {
   men: ["pants", "tshirts", "shirts", "jackets"],
-  women: ["dresses", "blouses", "skirts", "pants", "jackets"],
-  free: ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "accessories"],
+  women: ["dresses", "blouses", "skirts", "pants", "jackets", "khaleeji"],
+  free: ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "khaleeji", "accessories"],
 };
 
 const sizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "28", "30", "32", "34", "36", "38", "40", "42", "44"];
@@ -185,7 +185,7 @@ function ProductForm({
     const validCategories = ["men", "women"];
     const validSubCategoriesMap: Record<string, string[]> = {
       men: ["pants", "tshirts", "shirts", "jackets"],
-      women: ["dresses", "blouses", "skirts", "pants", "jackets"],
+      women: ["dresses", "blouses", "skirts", "pants", "jackets", "khaleeji"],
     };
     const validConditions = ["excellent", "good", "fair"];
     const validColorHexes = colors.map(c => c.value);

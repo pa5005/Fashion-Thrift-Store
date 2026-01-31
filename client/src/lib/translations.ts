@@ -95,6 +95,7 @@ export const translations = {
       dresses: "فساتين",
       skirts: "تنانير",
       blouses: "بلوزات",
+      khaleeji: "لبس خليجي",
       accessories: "اكسسوارات",
     },
     condition: {
@@ -250,6 +251,7 @@ export const translations = {
       dresses: "Dresses",
       skirts: "Skirts",
       blouses: "Blouses",
+      khaleeji: "Khaleeji/Gulf",
       accessories: "Accessories",
     },
     condition: {

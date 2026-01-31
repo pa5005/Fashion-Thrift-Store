@@ -18,7 +18,7 @@ export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
 export type Category = "men" | "women" | "free";
-export type SubCategory = "pants" | "tshirts" | "shirts" | "jackets" | "dresses" | "skirts" | "blouses" | "accessories";
+export type SubCategory = "pants" | "tshirts" | "shirts" | "jackets" | "dresses" | "skirts" | "blouses" | "khaleeji" | "accessories";
 
 export type ForGender = "men" | "women";
 
