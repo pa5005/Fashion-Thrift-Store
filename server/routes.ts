@@ -452,7 +452,7 @@ export async function registerRoutes(
       };
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: "gpt-5.2",
         messages: [
           {
             role: "system",
@@ -484,7 +484,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
             ]
           }
         ],
-        max_tokens: 600
+        max_completion_tokens: 600
       });
 
       const content = response.choices[0]?.message?.content || "{}";
@@ -614,7 +614,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
       }));
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: "gpt-5.2",
         messages: [
           {
             role: "system",
@@ -644,7 +644,7 @@ IMPORTANT: Analyze ALL images together. Return ONLY the JSON object. No explanat
             ]
           }
         ],
-        max_tokens: 800
+        max_completion_tokens: 800
       });
 
       const content = response.choices[0]?.message?.content || "{}";
