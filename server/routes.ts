@@ -5,6 +5,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import multer, { FileFilterCallback } from "multer";
 import { randomUUID } from "crypto";
 import { Resend } from "resend";
+import sharp from "sharp";
 import type { OrderStatus, OrderItem, OrderWithItems } from "@shared/schema";
 import { openai } from "./replit_integrations/image/client";
 
@@ -313,14 +314,18 @@ export async function registerRoutes(
         return res.status(400).json({ error: "No image file provided" });
       }
 
-      const fileExtension = file.originalname.toLowerCase().split(".").pop() || "jpg";
-      const fileName = `products/${randomUUID()}.${fileExtension}`;
+      // Convert image to AVIF format using sharp
+      const avifBuffer = await sharp(file.buffer)
+        .avif({ quality: 80 })
+        .toBuffer();
+
+      const fileName = `products/${randomUUID()}.avif`;
 
       const command = new PutObjectCommand({
         Bucket: bucket,
         Key: fileName,
-        Body: file.buffer,
-        ContentType: file.mimetype,
+        Body: avifBuffer,
+        ContentType: "image/avif",
         ACL: "public-read",
       });
 

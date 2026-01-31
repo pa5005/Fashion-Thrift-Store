@@ -21,6 +21,7 @@ Bale Store is a bilingual (Arabic/English) e-commerce web application for sellin
 - **Mobile-First Design**: Bottom navigation bar with glass morphism, 44px+ touch targets, smooth animations, optimized layouts for all pages
 - **Multi-Image Products**: Products support multiple images with gallery view, thumbnails, and navigation arrows on product detail pages
 - **AI Multi-Image Analysis**: When adding products, admins can upload multiple images and analyze them together with AI to auto-fill brand, color (25+ color options), category, description, and more using OpenAI GPT-4 Vision
+- **AVIF Image Conversion**: All uploaded product images are automatically converted to AVIF format for optimal compression and quality
 
 ## User Preferences
 
