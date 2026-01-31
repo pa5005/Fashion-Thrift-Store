@@ -14,12 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, Zap, Gift, Loader2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, Zap, Gift, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { cn } from "@/lib/utils";
 import type { Product } from "@shared/schema";
 
 const conditionColors = {
@@ -38,11 +39,13 @@ export default function ProductDetail() {
   
   useEffect(() => {
     window.scrollTo(0, 0);
+    setSelectedImageIndex(0);
   }, [params.id]);
   
   const [freeCodeDialogOpen, setFreeCodeDialogOpen] = useState(false);
   const [freeCode, setFreeCode] = useState("");
   const [codeError, setCodeError] = useState("");
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   
   const verifyFreeCodeMutation = useMutation({
     mutationFn: async (code: string) => {
@@ -157,27 +160,99 @@ export default function ProductDetail() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12">
-          <div className="relative">
-            <div className="aspect-square sm:aspect-[3/4] rounded-lg overflow-hidden bg-muted">
-              <img
-                src={product.imageUrl}
-                alt={productName}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="absolute top-3 right-3 sm:top-4 sm:right-4 flex flex-col gap-2">
-              {isFree && (
-                <Badge className="bg-accent text-accent-foreground text-base px-4 py-1">
-                  {t.common.freeLabel}
-                </Badge>
-              )}
-              {hasDiscount && !isFree && (
-                <Badge className="bg-destructive text-destructive-foreground text-base px-4 py-1">
-                  {t.common.discount}
-                </Badge>
-              )}
-            </div>
-          </div>
+          {(() => {
+            let imagesList: string[] = [];
+            try {
+              imagesList = product.images ? (typeof product.images === 'string' ? JSON.parse(product.images) : product.images) : [];
+            } catch {
+              imagesList = [];
+            }
+            const allImages = product.imageUrl ? [product.imageUrl, ...imagesList] : imagesList;
+            const hasMultipleImages = allImages.length > 1;
+            const safeIndex = Math.max(0, Math.min(selectedImageIndex, allImages.length - 1));
+            const currentImage = allImages[safeIndex] || product.imageUrl;
+            
+            return (
+              <div className="relative">
+                <div className="aspect-square sm:aspect-[3/4] rounded-lg overflow-hidden bg-muted relative">
+                  <img
+                    src={currentImage}
+                    alt={`${productName} - ${safeIndex + 1}`}
+                    className="w-full h-full object-cover"
+                    data-testid="img-product-main"
+                  />
+                  {hasMultipleImages && (
+                    <>
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        className="absolute start-2 top-1/2 -translate-y-1/2 opacity-80 hover:opacity-100"
+                        onClick={() => setSelectedImageIndex((i) => i === 0 ? allImages.length - 1 : i - 1)}
+                        data-testid="button-prev-image"
+                      >
+                        {isRTL ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        className="absolute end-2 top-1/2 -translate-y-1/2 opacity-80 hover:opacity-100"
+                        onClick={() => setSelectedImageIndex((i) => i === allImages.length - 1 ? 0 : i + 1)}
+                        data-testid="button-next-image"
+                      >
+                        {isRTL ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
+                      </Button>
+                      <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5">
+                        {allImages.map((_, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => setSelectedImageIndex(idx)}
+                            className={cn(
+                              "w-2 h-2 rounded-full transition-colors",
+                              idx === safeIndex ? "bg-white" : "bg-white/50"
+                            )}
+                            data-testid={`button-dot-${idx}`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="absolute top-3 right-3 sm:top-4 sm:right-4 flex flex-col gap-2">
+                  {isFree && (
+                    <Badge className="bg-accent text-accent-foreground text-base px-4 py-1">
+                      {t.common.freeLabel}
+                    </Badge>
+                  )}
+                  {hasDiscount && !isFree && (
+                    <Badge className="bg-destructive text-destructive-foreground text-base px-4 py-1">
+                      {t.common.discount}
+                    </Badge>
+                  )}
+                </div>
+                {hasMultipleImages && (
+                  <div className="mt-3 grid grid-cols-5 sm:grid-cols-6 gap-2">
+                    {allImages.map((imgUrl, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setSelectedImageIndex(idx)}
+                        className={cn(
+                          "aspect-square rounded border-2 overflow-hidden transition-all",
+                          idx === safeIndex ? "border-primary ring-1 ring-primary" : "border-transparent opacity-70 hover:opacity-100"
+                        )}
+                        data-testid={`button-thumbnail-${idx}`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`${productName} - ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div>
             <div className="flex items-center gap-2 mb-3 sm:mb-4 flex-wrap">

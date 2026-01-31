@@ -188,7 +188,7 @@ function ProductForm({
       women: ["dresses", "blouses", "skirts", "pants", "jackets"],
     };
     const validConditions = ["excellent", "good", "fair"];
-    const validColorHexes = ["#000000", "#FFFFFF", "#1E3A5F", "#808080", "#8B4513", "#FF69B4", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+    const validColorHexes = colors.map(c => c.value);
 
     setIsAnalyzing(true);
     try {
