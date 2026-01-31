@@ -561,6 +561,152 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
     }
   });
 
+  // AI Multi-Image Analysis endpoint
+  app.post("/api/analyze-images", requireAdmin, async (req, res) => {
+    try {
+      const { imageUrls } = req.body;
+      
+      if (!imageUrls || !Array.isArray(imageUrls) || imageUrls.length === 0) {
+        return res.status(400).json({ error: "Image URLs array is required" });
+      }
+
+      // Valid values for validation
+      const validCategories = ["men", "women"];
+      const validSubCategories = ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "accessories"];
+      const validConditions = ["excellent", "good", "fair"];
+      const colorMap: Record<string, { hex: string; ar: string }> = {
+        "black": { hex: "#000000", ar: "أسود" },
+        "white": { hex: "#FFFFFF", ar: "أبيض" },
+        "navy": { hex: "#1E3A5F", ar: "كحلي" },
+        "gray": { hex: "#808080", ar: "رمادي" },
+        "grey": { hex: "#808080", ar: "رمادي" },
+        "brown": { hex: "#8B4513", ar: "بني" },
+        "beige": { hex: "#F5DEB3", ar: "بيج" },
+        "tan": { hex: "#D2B48C", ar: "بيج غامق" },
+        "cream": { hex: "#FFFDD0", ar: "كريمي" },
+        "pink": { hex: "#FF69B4", ar: "وردي" },
+        "red": { hex: "#FF0000", ar: "أحمر" },
+        "burgundy": { hex: "#800020", ar: "خمري" },
+        "maroon": { hex: "#800000", ar: "ماروني" },
+        "green": { hex: "#008000", ar: "أخضر" },
+        "olive": { hex: "#556B2F", ar: "زيتي" },
+        "teal": { hex: "#008080", ar: "تيل" },
+        "blue": { hex: "#0000FF", ar: "أزرق" },
+        "light blue": { hex: "#87CEEB", ar: "أزرق فاتح" },
+        "purple": { hex: "#800080", ar: "بنفسجي" },
+        "lavender": { hex: "#E6E6FA", ar: "لافندر" },
+        "orange": { hex: "#FFA500", ar: "برتقالي" },
+        "yellow": { hex: "#FFFF00", ar: "أصفر" },
+        "gold": { hex: "#FFD700", ar: "ذهبي" },
+        "silver": { hex: "#C0C0C0", ar: "فضي" },
+        "multicolor": { hex: "#FF69B4", ar: "متعدد الألوان" },
+      };
+
+      // Build image content for all images
+      const imageContent = imageUrls.map((url: string) => ({
+        type: "image_url" as const,
+        image_url: { url }
+      }));
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert fashion analyst. Analyze ALL the clothing images provided (they are the same product from different angles). 
+Look at every image carefully and return ONLY a valid JSON object with these exact keys:
+{
+  "brand": "Brand name if visible in ANY image, otherwise empty string",
+  "color": "Primary/dominant color in lowercase English (e.g., black, white, navy, gray, brown, beige, pink, red, green, blue, yellow, purple, orange, multicolor)",
+  "category": "men or women",
+  "subCategory": "pants, tshirts, shirts, jackets, dresses, blouses, skirts, or accessories",
+  "descriptionEn": "Detailed description in English (3-4 sentences) based on ALL images",
+  "descriptionAr": "Detailed description in Arabic (3-4 sentences) based on ALL images",
+  "suggestedNameEn": "Catchy product name in English",
+  "suggestedNameAr": "Catchy product name in Arabic",
+  "condition": "excellent, good, or fair (based on visible wear in ANY image)"
+}
+IMPORTANT: Analyze ALL images together. Return ONLY the JSON object. No explanations, no markdown, no extra text.`
+          },
+          {
+            role: "user",
+            content: [
+              ...imageContent,
+              {
+                type: "text",
+                text: `Analyze these ${imageUrls.length} images of the same clothing item from different angles. Return ONLY valid JSON.`
+              }
+            ]
+          }
+        ],
+        max_tokens: 800
+      });
+
+      const content = response.choices[0]?.message?.content || "{}";
+      
+      // Robust JSON extraction
+      let analysis: Record<string, unknown> = {};
+      try {
+        let jsonStr = content;
+        jsonStr = jsonStr.replace(/```json\s*/gi, "").replace(/```\s*/g, "");
+        const jsonMatch = jsonStr.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          jsonStr = jsonMatch[0];
+        }
+        analysis = JSON.parse(jsonStr.trim());
+      } catch (parseError) {
+        console.error("Failed to parse AI response:", content);
+        analysis = {};
+      }
+
+      // Validate and normalize the response
+      const validatedAnalysis: Record<string, unknown> = {};
+      
+      if (typeof analysis.brand === "string") {
+        validatedAnalysis.brand = analysis.brand;
+      }
+      
+      const colorLower = String(analysis.color || "").toLowerCase();
+      if (colorMap[colorLower]) {
+        validatedAnalysis.colorHex = colorMap[colorLower].hex;
+        validatedAnalysis.colorAr = colorMap[colorLower].ar;
+      }
+      
+      const category = String(analysis.category || "").toLowerCase();
+      if (validCategories.includes(category)) {
+        validatedAnalysis.category = category;
+      }
+      
+      const subCategory = String(analysis.subCategory || "").toLowerCase();
+      if (validSubCategories.includes(subCategory)) {
+        validatedAnalysis.subCategory = subCategory;
+      }
+      
+      const condition = String(analysis.condition || "").toLowerCase();
+      if (validConditions.includes(condition)) {
+        validatedAnalysis.condition = condition;
+      }
+      
+      if (typeof analysis.descriptionEn === "string") {
+        validatedAnalysis.descriptionEn = analysis.descriptionEn;
+      }
+      if (typeof analysis.descriptionAr === "string") {
+        validatedAnalysis.descriptionAr = analysis.descriptionAr;
+      }
+      if (typeof analysis.suggestedNameEn === "string") {
+        validatedAnalysis.suggestedNameEn = analysis.suggestedNameEn;
+      }
+      if (typeof analysis.suggestedNameAr === "string") {
+        validatedAnalysis.suggestedNameAr = analysis.suggestedNameAr;
+      }
+
+      res.json(validatedAnalysis);
+    } catch (error) {
+      console.error("Error analyzing images:", error);
+      res.status(500).json({ error: "Failed to analyze images" });
+    }
+  });
+
   // Verify free product code (public endpoint) - just validates, doesn't mark as used
   app.post("/api/verify-free-code", async (req, res) => {
     const { code } = req.body;

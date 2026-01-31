@@ -130,7 +130,8 @@ const defaultProduct: Omit<InsertProduct, "id"> = {
   color: "#000000",
   colorAr: "أسود",
   condition: "excellent",
-  imageUrl: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400",
+  imageUrl: "",
+  images: null,
   inStock: true,
 };
 
@@ -168,8 +169,12 @@ function ProductForm({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [brandOpen, setBrandOpen] = useState(false);
 
+  // Parse images from JSON string
+  const imagesList: string[] = data.images ? (typeof data.images === 'string' ? JSON.parse(data.images) : data.images) : [];
+  const allImages = data.imageUrl ? [data.imageUrl, ...imagesList] : imagesList;
+
   const handleAIAnalyze = async () => {
-    if (!data.imageUrl) {
+    if (allImages.length === 0) {
       toast({ 
         title: language === "ar" ? "يرجى رفع صورة أولاً" : "Please upload an image first", 
         variant: "destructive" 
@@ -187,7 +192,7 @@ function ProductForm({
 
     setIsAnalyzing(true);
     try {
-      const response = await apiRequest("POST", "/api/analyze-image", { imageUrl: data.imageUrl });
+      const response = await apiRequest("POST", "/api/analyze-images", { imageUrls: allImages });
       const analysis = await response.json();
       
       let fieldsApplied = 0;
@@ -268,27 +273,47 @@ function ProductForm({
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
     setIsUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("image", file);
+      const uploadPromises = Array.from(files).map(async (file) => {
+        const formData = new FormData();
+        formData.append("image", file);
 
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          throw new Error("Upload failed");
+        }
+
+        const result = await response.json();
+        return result.url;
       });
 
-      if (!response.ok) {
-        throw new Error("Upload failed");
+      const uploadedUrls = await Promise.all(uploadPromises);
+      
+      // First image becomes the main imageUrl, rest go to images array
+      if (!data.imageUrl && uploadedUrls.length > 0) {
+        onChange("imageUrl", uploadedUrls[0]);
+        if (uploadedUrls.length > 1) {
+          const newImagesList = [...imagesList, ...uploadedUrls.slice(1)];
+          onChange("images", JSON.stringify(newImagesList));
+        }
+      } else {
+        const newImagesList = [...imagesList, ...uploadedUrls];
+        onChange("images", JSON.stringify(newImagesList));
       }
-
-      const result = await response.json();
-      onChange("imageUrl", result.url);
-      toast({ title: language === "ar" ? "تم رفع الصورة بنجاح" : "Image uploaded successfully" });
+      
+      toast({ 
+        title: language === "ar" ? "تم رفع الصور بنجاح" : "Images uploaded successfully",
+        description: language === "ar" ? `تم رفع ${uploadedUrls.length} صورة` : `${uploadedUrls.length} images uploaded`
+      });
     } catch (error) {
       console.error("Upload error:", error);
       toast({ 
@@ -300,6 +325,23 @@ function ProductForm({
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+    }
+  };
+
+  const handleRemoveImage = (index: number) => {
+    if (index === 0 && data.imageUrl) {
+      // Remove main image - promote first from images list
+      if (imagesList.length > 0) {
+        onChange("imageUrl", imagesList[0]);
+        onChange("images", JSON.stringify(imagesList.slice(1)));
+      } else {
+        onChange("imageUrl", "");
+      }
+    } else {
+      // Remove from images list
+      const adjustedIndex = data.imageUrl ? index - 1 : index;
+      const newImagesList = imagesList.filter((_, i) => i !== adjustedIndex);
+      onChange("images", newImagesList.length > 0 ? JSON.stringify(newImagesList) : null);
     }
   };
 
@@ -564,20 +606,16 @@ function ProductForm({
     </div>
 
     <div className="space-y-2">
-      <Label>{t.admin.imageUrl}</Label>
+      <Label>{language === "ar" ? "صور المنتج" : "Product Images"}</Label>
+      <p className="text-sm text-muted-foreground">
+        {language === "ar" ? "يمكنك رفع عدة صور للمنتج" : "You can upload multiple images"}
+      </p>
       <div className="flex gap-2">
-        <Input
-          value={data.imageUrl}
-          onChange={e => onChange("imageUrl", e.target.value)}
-          placeholder="https://..."
-          dir="ltr"
-          className="flex-1"
-          data-testid="input-image-url"
-        />
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          multiple
           onChange={handleImageUpload}
           className="hidden"
           data-testid="input-image-file"
@@ -587,6 +625,7 @@ function ProductForm({
           variant="outline"
           onClick={() => fileInputRef.current?.click()}
           disabled={isUploading}
+          className="gap-2"
           data-testid="button-upload-image"
         >
           {isUploading ? (
@@ -594,21 +633,14 @@ function ProductForm({
           ) : (
             <Upload className="h-4 w-4" />
           )}
+          {language === "ar" ? "رفع صور" : "Upload Images"}
         </Button>
-      </div>
-      {data.imageUrl && (
-        <div className="mt-2 flex items-end gap-4">
-          <img
-            src={data.imageUrl}
-            alt="Preview"
-            className="w-24 h-24 object-cover rounded border"
-            data-testid="img-preview"
-          />
+        {allImages.length > 0 && (
           <Button
             type="button"
             variant="outline"
             onClick={handleAIAnalyze}
-            disabled={isAnalyzing || !data.imageUrl}
+            disabled={isAnalyzing || allImages.length === 0}
             className="gap-2"
             data-testid="button-ai-analyze"
           >
@@ -624,6 +656,44 @@ function ProductForm({
               </>
             )}
           </Button>
+        )}
+      </div>
+      {allImages.length > 0 && (
+        <div className="mt-3 grid grid-cols-4 md:grid-cols-6 gap-2">
+          {allImages.map((imgUrl, index) => (
+            <div key={index} className="relative group">
+              <img
+                src={imgUrl}
+                alt={`Image ${index + 1}`}
+                className={cn(
+                  "w-full aspect-square object-cover rounded border",
+                  index === 0 && "ring-2 ring-primary"
+                )}
+                data-testid={`img-preview-${index}`}
+              />
+              {index === 0 && (
+                <span className="absolute top-1 start-1 bg-primary text-primary-foreground text-xs px-1 rounded">
+                  {language === "ar" ? "رئيسية" : "Main"}
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                className="absolute top-1 end-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={() => handleRemoveImage(index)}
+                data-testid={`button-remove-image-${index}`}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+      {allImages.length === 0 && (
+        <div className="mt-3 border-2 border-dashed rounded-lg p-8 text-center text-muted-foreground">
+          <Upload className="h-8 w-8 mx-auto mb-2 opacity-50" />
+          <p>{language === "ar" ? "لم يتم رفع أي صور بعد" : "No images uploaded yet"}</p>
         </div>
       )}
     </div>
