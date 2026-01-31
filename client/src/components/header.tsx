@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "./theme-toggle";
 import { LanguageToggle } from "./language-toggle";
+import { CurrencySelector } from "./currency-selector";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
 import { useState } from "react";
@@ -66,6 +67,7 @@ export function Header() {
                 )}
               </Button>
             </Link>
+            <CurrencySelector />
             <LanguageToggle />
             <ThemeToggle />
             <Button

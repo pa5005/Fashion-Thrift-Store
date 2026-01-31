@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/contexts/language-context";
 import { AdminProvider, useAdmin } from "@/contexts/admin-context";
 import { CartProvider } from "@/contexts/cart-context";
+import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { MobileNav } from "@/components/mobile-nav";
@@ -99,16 +100,18 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        <ThemeProvider>
-          <AdminProvider>
-            <CartProvider>
-              <TooltipProvider>
-                <AppContent />
-                <Toaster />
-              </TooltipProvider>
-            </CartProvider>
-          </AdminProvider>
-        </ThemeProvider>
+        <CurrencyProvider>
+          <ThemeProvider>
+            <AdminProvider>
+              <CartProvider>
+                <TooltipProvider>
+                  <AppContent />
+                  <Toaster />
+                </TooltipProvider>
+              </CartProvider>
+            </AdminProvider>
+          </ThemeProvider>
+        </CurrencyProvider>
       </LanguageProvider>
     </QueryClientProvider>
   );

@@ -6,10 +6,12 @@ import { ShoppingCart, Trash2, ArrowLeft, ArrowRight } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 export default function CartPage() {
   const { t, language, isRTL } = useLanguage();
   const { items, removeFromCart, clearCart, totalPrice } = useCart();
+  const { formatProductPrice, getConvertedPrice } = useCurrency();
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
 
   useDocumentTitle(
@@ -95,7 +97,7 @@ export default function CartPage() {
                           {isFree ? (
                             <span className="text-green-600 font-bold text-sm sm:text-base">{t.common.free}</span>
                           ) : (
-                            <span className="font-bold text-sm sm:text-base">{product.price} {t.common.currency}</span>
+                            <span className="font-bold text-sm sm:text-base">{formatProductPrice(product.price)}</span>
                           )}
                           <Button
                             variant="ghost"
@@ -132,16 +134,16 @@ export default function CartPage() {
               <CardContent className="space-y-3 sm:space-y-4">
                 <div className="flex items-center justify-between text-sm sm:text-base">
                   <span className="text-muted-foreground">{language === "ar" ? "المجموع الفرعي" : "Subtotal"}</span>
-                  <span className="font-medium">{totalPrice} {t.common.currency}</span>
+                  <span className="font-medium">{formatProductPrice(totalPrice)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm sm:text-base">
                   <span className="text-muted-foreground">{language === "ar" ? "الشحن" : "Shipping"}</span>
-                  <span className="font-medium">2 {t.common.currency}</span>
+                  <span className="font-medium">{formatProductPrice(2)}</span>
                 </div>
                 <div className="border-t pt-3 sm:pt-4">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{language === "ar" ? "المجموع" : "Total"}</span>
-                    <span className="text-lg sm:text-xl font-bold text-primary">{totalPrice + 2} {t.common.currency}</span>
+                    <span className="text-lg sm:text-xl font-bold text-primary">{formatProductPrice(totalPrice + 2)}</span>
                   </div>
                 </div>
                 <Link href="/checkout">

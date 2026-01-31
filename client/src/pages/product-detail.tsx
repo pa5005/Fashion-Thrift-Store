@@ -14,10 +14,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, Zap, Gift, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShoppingCart, Heart, Share2, Check, Zap, Gift, Loader2, ChevronLeft, ChevronRight, ZoomIn, X } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ export default function ProductDetail() {
   const params = useParams<{ id: string }>();
   const { t, language, isRTL } = useLanguage();
   const { addToCart } = useCart();
+  const { formatProductPrice } = useCurrency();
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
@@ -46,6 +48,9 @@ export default function ProductDetail() {
   const [freeCode, setFreeCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [zoomDialogOpen, setZoomDialogOpen] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(1);
+  const [zoomPosition, setZoomPosition] = useState({ x: 50, y: 50 });
   
   const verifyFreeCodeMutation = useMutation({
     mutationFn: async (code: string) => {
@@ -174,19 +179,40 @@ export default function ProductDetail() {
             
             return (
               <div className="relative">
-                <div className="aspect-square sm:aspect-[3/4] rounded-lg overflow-hidden bg-muted relative">
+                <div 
+                  className="aspect-square sm:aspect-[3/4] rounded-lg overflow-hidden bg-muted relative cursor-zoom-in"
+                  onClick={() => {
+                    setZoomDialogOpen(true);
+                    setZoomLevel(1);
+                    setZoomPosition({ x: 50, y: 50 });
+                  }}
+                >
                   <img
                     src={currentImage}
                     alt={`${productName} - ${safeIndex + 1}`}
                     className="w-full h-full object-cover"
                     data-testid="img-product-main"
                   />
+                  <Button
+                    size="icon"
+                    variant="secondary"
+                    className="absolute bottom-3 start-3"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setZoomDialogOpen(true);
+                      setZoomLevel(1);
+                      setZoomPosition({ x: 50, y: 50 });
+                    }}
+                    data-testid="button-zoom-image"
+                  >
+                    <ZoomIn className="h-5 w-5" />
+                  </Button>
                   {hasMultipleImages && (
                     <>
                       <Button
                         size="icon"
                         variant="secondary"
-                        className="absolute start-2 top-1/2 -translate-y-1/2 opacity-80 hover:opacity-100"
+                        className="absolute start-2 top-1/2 -translate-y-1/2"
                         onClick={() => setSelectedImageIndex((i) => i === 0 ? allImages.length - 1 : i - 1)}
                         data-testid="button-prev-image"
                       >
@@ -195,7 +221,7 @@ export default function ProductDetail() {
                       <Button
                         size="icon"
                         variant="secondary"
-                        className="absolute end-2 top-1/2 -translate-y-1/2 opacity-80 hover:opacity-100"
+                        className="absolute end-2 top-1/2 -translate-y-1/2"
                         onClick={() => setSelectedImageIndex((i) => i === allImages.length - 1 ? 0 : i + 1)}
                         data-testid="button-next-image"
                       >
@@ -274,11 +300,11 @@ export default function ProductDetail() {
               ) : (
                 <>
                   <span className="text-3xl sm:text-4xl font-bold text-primary" data-testid="text-product-price">
-                    {product.price} {t.common.currency}
+                    {formatProductPrice(product.price)}
                   </span>
                   {hasDiscount && (
                     <span className="text-lg sm:text-xl text-muted-foreground line-through">
-                      {product.originalPrice} {t.common.currency}
+                      {formatProductPrice(product.originalPrice!)}
                     </span>
                   )}
                 </>
@@ -444,6 +470,95 @@ export default function ProductDetail() {
                         : "Don't have a code? Click here to get one"}
                     </Button>
                   </Link>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog open={zoomDialogOpen} onOpenChange={setZoomDialogOpen}>
+              <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 bg-black/95 border-0">
+                <DialogHeader className="absolute top-4 start-4 end-4 z-10 flex flex-row items-center justify-between">
+                  <DialogTitle className="text-white sr-only">
+                    {language === "ar" ? "تكبير الصورة" : "Image Zoom"}
+                  </DialogTitle>
+                  <DialogDescription className="sr-only">
+                    {language === "ar" ? "اضغط للتكبير أو التصغير" : "Click to zoom in or out"}
+                  </DialogDescription>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setZoomLevel(z => Math.max(1, z - 0.5))}
+                      disabled={zoomLevel <= 1}
+                      data-testid="button-zoom-out"
+                    >
+                      {language === "ar" ? "تصغير -" : "Zoom -"}
+                    </Button>
+                    <span className="text-white text-sm min-w-[50px] text-center">
+                      {Math.round(zoomLevel * 100)}%
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setZoomLevel(z => Math.min(4, z + 0.5))}
+                      disabled={zoomLevel >= 4}
+                      data-testid="button-zoom-in"
+                    >
+                      {language === "ar" ? "تكبير +" : "Zoom +"}
+                    </Button>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="bg-white/10 border-white/20 text-white"
+                    onClick={() => setZoomDialogOpen(false)}
+                    data-testid="button-close-zoom"
+                  >
+                    <X className="h-6 w-6" />
+                  </Button>
+                </DialogHeader>
+                <div 
+                  className="w-full h-[90vh] overflow-auto flex items-center justify-center"
+                  onMouseMove={(e) => {
+                    if (zoomLevel > 1) {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const x = ((e.clientX - rect.left) / rect.width) * 100;
+                      const y = ((e.clientY - rect.top) / rect.height) * 100;
+                      setZoomPosition({ x, y });
+                    }
+                  }}
+                >
+                  {(() => {
+                    let imagesList: string[] = [];
+                    try {
+                      imagesList = product.images ? (typeof product.images === 'string' ? JSON.parse(product.images) : product.images) : [];
+                    } catch {
+                      imagesList = [];
+                    }
+                    const allImages = product.imageUrl ? [product.imageUrl, ...imagesList] : imagesList;
+                    const safeIndex = Math.max(0, Math.min(selectedImageIndex, allImages.length - 1));
+                    const currentImage = allImages[safeIndex] || product.imageUrl;
+                    
+                    return (
+                      <img
+                        src={currentImage}
+                        alt={`${productName} - ${language === "ar" ? "تكبير" : "Zoomed"}`}
+                        className="max-w-none transition-transform duration-200"
+                        style={{
+                          transform: `scale(${zoomLevel})`,
+                          transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                          cursor: zoomLevel > 1 ? 'move' : 'zoom-in'
+                        }}
+                        onClick={() => {
+                          if (zoomLevel < 4) {
+                            setZoomLevel(z => Math.min(4, z + 0.5));
+                          } else {
+                            setZoomLevel(1);
+                          }
+                        }}
+                        data-testid="img-zoomed"
+                      />
+                    );
+                  })()}
                 </div>
               </DialogContent>
             </Dialog>

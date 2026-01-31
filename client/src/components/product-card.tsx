@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/contexts/language-context";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import type { Product } from "@shared/schema";
 
 interface ProductCardProps {
@@ -16,6 +17,7 @@ const conditionColors = {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { t, language } = useLanguage();
+  const { formatProductPrice } = useCurrency();
   const isFree = product.category === "free";
   const hasDiscount = product.originalPrice && product.originalPrice > product.price;
 
@@ -69,11 +71,11 @@ export function ProductCard({ product }: ProductCardProps) {
               ) : (
                 <>
                   <span className="text-lg font-bold text-primary">
-                    {product.price} {t.common.currency}
+                    {formatProductPrice(product.price)}
                   </span>
                   {hasDiscount && (
                     <span className="text-sm text-muted-foreground line-through">
-                      {product.originalPrice} {t.common.currency}
+                      {formatProductPrice(product.originalPrice!)}
                     </span>
                   )}
                 </>

@@ -5,13 +5,14 @@
 ASAD STORE is a bilingual (Arabic/English) e-commerce web application for selling carefully selected thrift clothing (ثريفت مختارة بعناية). Our clothes go through complete preparation: precise sorting, dry cleaning, sterilization, and ironing. The platform features three main product categories: men's clothing, women's clothing, and free items. Built as a full-stack TypeScript application with a React frontend and Express backend, the site supports:
 - Full bilingual support with Arabic RTL and English LTR layouts
 - Dark/light theme switching
-- Jordanian Dinar (JOD/دينار) currency
+- Multi-currency support (JOD, SAR, AED, KWD, BHD, OMR, QAR, USD) with auto-detection
 - Admin panel for product management
 
 ## Recent Changes (January 2026)
 
 - **Bilingual System**: Complete Arabic/English language switching with translations for all UI text
-- **Currency**: Jordanian Dinar (JOD in English, دينار in Arabic)
+- **Multi-Currency System**: Support for Gulf currencies (SAR, AED, KWD, BHD, OMR, QAR), USD, and JOD with automatic country detection using geolocation API and manual currency selector in header
+- **Image Zoom Feature**: Customers can click product images to view them in fullscreen with zoom controls (up to 4x magnification)
 - **Admin Panel**: Full product management at /admin route
 - **RTL/LTR**: Automatic direction switching based on language
 - **Shopping Cart & Checkout**: Full cart system with email verification using Resend API
