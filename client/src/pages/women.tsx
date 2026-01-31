@@ -10,7 +10,7 @@ export default function WomenPage() {
   const { t, language } = useLanguage();
 
   useDocumentTitle(
-    language === "ar" ? "قسم النساء - بالة ستور" : "Women's Section - Bale Store",
+    language === "ar" ? "قسم النساء - أسد ستور" : "Women's Section - ASAD STORE",
     language === "ar" ? t.womenPage.metaDesc : t.womenPage.metaDesc
   );
 

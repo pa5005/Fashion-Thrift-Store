@@ -20,10 +20,10 @@ export default function ContactPage() {
   });
 
   useDocumentTitle(
-    isArabic ? "تواصل معنا | بالة ستور" : "Contact Us | Bale Store",
+    isArabic ? "تواصل معنا | أسد ستور" : "Contact Us | ASAD STORE",
     isArabic
-      ? "تواصل مع فريق بالة ستور - نحن هنا للإجابة على جميع استفساراتك"
-      : "Contact Bale Store team - we're here to answer all your questions"
+      ? "تواصل مع فريق أسد ستور - نحن هنا للإجابة على جميع استفساراتك"
+      : "Contact ASAD STORE team - we're here to answer all your questions"
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -57,8 +57,8 @@ export default function ContactPage() {
                   <p className="text-sm text-muted-foreground">
                     {isArabic ? "البريد الإلكتروني" : "Email"}
                   </p>
-                  <a href="mailto:info@balestore.jo" className="font-medium hover:text-primary transition-colors">
-                    info@balestore.jo
+                  <a href="mailto:info@asadstore.jo" className="font-medium hover:text-primary transition-colors">
+                    info@asadstore.jo
                   </a>
                 </div>
               </div>

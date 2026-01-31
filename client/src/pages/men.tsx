@@ -10,7 +10,7 @@ export default function MenPage() {
   const { t, language } = useLanguage();
   
   useDocumentTitle(
-    language === "ar" ? "قسم الرجال - بالة ستور" : "Men's Section - Bale Store",
+    language === "ar" ? "قسم الرجال - أسد ستور" : "Men's Section - ASAD STORE",
     language === "ar" ? t.menPage.metaDesc : t.menPage.metaDesc
   );
 

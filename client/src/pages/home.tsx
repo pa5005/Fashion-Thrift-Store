@@ -22,8 +22,8 @@ export default function Home() {
 
   useDocumentTitle(
     language === "ar" 
-      ? "بالة ستور - ثريفت مختارة بعناية | الصفحة الرئيسية"
-      : "Bale Store - Carefully Selected Thrift | Home",
+      ? "أسد ستور - ثريفت مختارة بعناية | الصفحة الرئيسية"
+      : "ASAD STORE - Carefully Selected Thrift | Home",
     language === "ar"
       ? "ثريفت مختارة بعناية - ملابسنا تمر بفرز دقيق، دراي كلين، تعقيم وترتيب لتوصلك جاهزة"
       : "Carefully selected thrift - Our clothes go through sorting, dry cleaning, sterilization and ironing"

@@ -86,7 +86,7 @@ export default function ProductDetail() {
     product 
       ? `${productName} - ${t.common.storeName}` 
       : `${t.productDetail.productNotFound} - ${t.common.storeName}`,
-    productDesc || (language === "ar" ? "تفاصيل المنتج في متجر بالة ستور" : "Product details at Bale Store")
+    productDesc || (language === "ar" ? "تفاصيل المنتج في متجر أسد ستور" : "Product details at ASAD STORE")
   );
 
   if (isLoading) {

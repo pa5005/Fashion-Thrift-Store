@@ -8,10 +8,10 @@ export default function CookiesPolicy() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "سياسة ملفات تعريف الارتباط | بالة ستور" : "Cookies Policy | Bale Store",
+    isArabic ? "سياسة ملفات تعريف الارتباط | أسد ستور" : "Cookies Policy | ASAD STORE",
     isArabic
-      ? "تعرف على كيفية استخدام بالة ستور لملفات تعريف الارتباط"
-      : "Learn how Bale Store uses cookies"
+      ? "تعرف على كيفية استخدام أسد ستور لملفات تعريف الارتباط"
+      : "Learn how ASAD STORE uses cookies"
   );
 
   return (

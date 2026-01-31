@@ -26,15 +26,15 @@ export default function GetFreeCodePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useDocumentTitle(
-    language === "ar" ? "احصل على الكود المجاني - بالة ستور" : "Get Free Code - Bale Store",
+    language === "ar" ? "احصل على الكود المجاني - أسد ستور" : "Get Free Code - ASAD STORE",
     language === "ar" 
       ? "شارك على واتساب للحصول على كود المنتج المجاني" 
       : "Share on WhatsApp to get your free product code"
   );
 
   const shareMessage = language === "ar"
-    ? `اكتشفت منتجات مجانية رائعة في بالة ستور! ثريفت مختارة بعناية بجودة عالية. جربوا الآن: ${window.location.origin}/free`
-    : `I found amazing free products at Bale Store! Carefully selected thrift with high quality. Try it now: ${window.location.origin}/free`;
+    ? `اكتشفت منتجات مجانية رائعة في أسد ستور! ثريفت مختارة بعناية بجودة عالية. جربوا الآن: ${window.location.origin}/free`
+    : `I found amazing free products at ASAD STORE! Carefully selected thrift with high quality. Try it now: ${window.location.origin}/free`;
 
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
 

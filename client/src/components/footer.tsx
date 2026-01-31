@@ -12,9 +12,9 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
           <div className="sm:col-span-2 lg:col-span-1">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <img src="/logo.png" alt="Bale Store" className="h-14 w-14 object-contain" />
+              <img src="/logo.png" alt="ASAD STORE" className="h-14 w-14 object-contain" />
               <span className="text-2xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent">
-                {isArabic ? "بالة ستور" : "Bale Store"}
+                {isArabic ? "أسد ستور" : "ASAD STORE"}
               </span>
             </Link>
             <div className="flex gap-3">
@@ -123,8 +123,8 @@ export function Footer() {
             <ul className="space-y-3">
               <li className="flex items-center gap-2 text-muted-foreground">
                 <Mail className="w-4 h-4" />
-                <a href="mailto:info@balestore.jo" className="hover:text-primary transition-colors">
-                  info@balestore.jo
+                <a href="mailto:info@asadstore.jo" className="hover:text-primary transition-colors">
+                  info@asadstore.jo
                 </a>
               </li>
               <li className="flex items-center gap-2 text-muted-foreground">
@@ -139,7 +139,7 @@ export function Footer() {
 
         <div className="border-t mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            © 2026 {isArabic ? "بالة ستور" : "Bale Store"}. {isArabic ? "جميع الحقوق محفوظة" : "All rights reserved"}.
+            © 2026 {isArabic ? "أسد ستور" : "ASAD STORE"}. {isArabic ? "جميع الحقوق محفوظة" : "All rights reserved"}.
           </p>
           <p className="text-sm text-muted-foreground flex items-center gap-1">
             <Heart className="w-4 h-4 text-accent fill-accent" />

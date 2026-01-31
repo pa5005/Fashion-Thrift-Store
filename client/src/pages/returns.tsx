@@ -8,10 +8,10 @@ export default function ReturnsPolicy() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "سياسة الإرجاع والاستبدال | بالة ستور" : "Returns & Exchanges Policy | Bale Store",
+    isArabic ? "سياسة الإرجاع والاستبدال | أسد ستور" : "Returns & Exchanges Policy | ASAD STORE",
     isArabic
-      ? "تعرف على سياسة الإرجاع والاستبدال في بالة ستور"
-      : "Learn about Bale Store's returns and exchanges policy"
+      ? "تعرف على سياسة الإرجاع والاستبدال في أسد ستور"
+      : "Learn about ASAD STORE's returns and exchanges policy"
   );
 
   return (

@@ -8,10 +8,10 @@ export default function AboutPage() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "من نحن | بالة ستور" : "About Us | Bale Store",
+    isArabic ? "من نحن | أسد ستور" : "About Us | ASAD STORE",
     isArabic
-      ? "تعرف على بالة ستور - متجرك الموثوق للملابس المستعملة عالية الجودة في الأردن"
-      : "Learn about Bale Store - your trusted destination for quality thrift clothing in Jordan"
+      ? "تعرف على أسد ستور - متجرك الموثوق للملابس المستعملة عالية الجودة في الأردن"
+      : "Learn about ASAD STORE - your trusted destination for quality thrift clothing in Jordan"
   );
 
   return (
@@ -27,7 +27,7 @@ export default function AboutPage() {
           <section data-testid="section-store-intro">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent mb-2">
-                {isArabic ? "بالة ستور" : "Bale Store"}
+                {isArabic ? "أسد ستور" : "ASAD STORE"}
               </h2>
               <p className="text-xl text-muted-foreground">
                 {isArabic ? "وجهتك للثريفت المميز" : "Your Destination for Quality Thrift"}
@@ -44,8 +44,8 @@ export default function AboutPage() {
             </div>
             <p className="text-muted-foreground">
               {isArabic
-                ? "نسعى في بالة ستور لتوفير ملابس ثريفت عالية الجودة بأسعار معقولة للجميع. نؤمن بأن الأناقة لا يجب أن تكون مكلفة، ونعمل على تقديم أفضل القطع المنتقاة بعناية لعملائنا."
-                : "At Bale Store, we strive to provide quality thrift clothing at affordable prices for everyone. We believe that style doesn't have to be expensive, and we work to offer the best carefully selected pieces to our customers."}
+                ? "نسعى في أسد ستور لتوفير ملابس ثريفت عالية الجودة بأسعار معقولة للجميع. نؤمن بأن الأناقة لا يجب أن تكون مكلفة، ونعمل على تقديم أفضل القطع المنتقاة بعناية لعملائنا."
+                : "At ASAD STORE, we strive to provide quality thrift clothing at affordable prices for everyone. We believe that style doesn't have to be expensive, and we work to offer the best carefully selected pieces to our customers."}
             </p>
           </section>
 
@@ -59,8 +59,8 @@ export default function AboutPage() {
             <div className="text-muted-foreground space-y-3">
               <p>
                 {isArabic
-                  ? "كل قطعة في بالة ستور تمر بعملية تجهيز متكاملة لضمان وصولها إليك بأفضل حالة:"
-                  : "Every piece at Bale Store goes through a complete preparation process to ensure it reaches you in the best condition:"}
+                  ? "كل قطعة في أسد ستور تمر بعملية تجهيز متكاملة لضمان وصولها إليك بأفضل حالة:"
+                  : "Every piece at ASAD STORE goes through a complete preparation process to ensure it reaches you in the best condition:"}
               </p>
               <ul className="list-disc list-inside space-y-2 ps-4">
                 <li>

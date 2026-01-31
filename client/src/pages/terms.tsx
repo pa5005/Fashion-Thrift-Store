@@ -8,10 +8,10 @@ export default function TermsConditions() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "الشروط والأحكام | بالة ستور" : "Terms & Conditions | Bale Store",
+    isArabic ? "الشروط والأحكام | أسد ستور" : "Terms & Conditions | ASAD STORE",
     isArabic
-      ? "اقرأ الشروط والأحكام الخاصة باستخدام متجر بالة ستور"
-      : "Read the terms and conditions for using Bale Store"
+      ? "اقرأ الشروط والأحكام الخاصة باستخدام متجر أسد ستور"
+      : "Read the terms and conditions for using ASAD STORE"
   );
 
   return (
@@ -36,8 +36,8 @@ export default function TermsConditions() {
             </div>
             <p className="text-muted-foreground">
               {isArabic
-                ? "باستخدامك لموقع بالة ستور، فإنك توافق على الالتزام بهذه الشروط والأحكام. إذا كنت لا توافق على أي من هذه الشروط، يرجى عدم استخدام الموقع. نحتفظ بالحق في تعديل هذه الشروط في أي وقت."
-                : "By using Bale Store website, you agree to be bound by these terms and conditions. If you do not agree to any of these terms, please do not use the website. We reserve the right to modify these terms at any time."}
+                ? "باستخدامك لموقع أسد ستور، فإنك توافق على الالتزام بهذه الشروط والأحكام. إذا كنت لا توافق على أي من هذه الشروط، يرجى عدم استخدام الموقع. نحتفظ بالحق في تعديل هذه الشروط في أي وقت."
+                : "By using ASAD STORE website, you agree to be bound by these terms and conditions. If you do not agree to any of these terms, please do not use the website. We reserve the right to modify these terms at any time."}
             </p>
           </section>
 
@@ -120,8 +120,8 @@ export default function TermsConditions() {
             </div>
             <p className="text-muted-foreground">
               {isArabic
-                ? "جميع المحتويات على هذا الموقع، بما في ذلك النصوص والصور والشعارات والتصاميم، هي ملك لبالة ستور ومحمية بموجب قوانين الملكية الفكرية. يحظر نسخ أو استخدام أي محتوى دون إذن كتابي مسبق."
-                : "All content on this website, including text, images, logos, and designs, are the property of Bale Store and are protected by intellectual property laws. Copying or using any content without prior written permission is prohibited."}
+                ? "جميع المحتويات على هذا الموقع، بما في ذلك النصوص والصور والشعارات والتصاميم، هي ملك لأسد ستور ومحمية بموجب قوانين الملكية الفكرية. يحظر نسخ أو استخدام أي محتوى دون إذن كتابي مسبق."
+                : "All content on this website, including text, images, logos, and designs, are the property of ASAD STORE and are protected by intellectual property laws. Copying or using any content without prior written permission is prohibited."}
             </p>
           </section>
 
@@ -134,8 +134,8 @@ export default function TermsConditions() {
             </div>
             <p className="text-muted-foreground">
               {isArabic
-                ? "لا يتحمل بالة ستور المسؤولية عن أي أضرار مباشرة أو غير مباشرة ناتجة عن استخدام الموقع أو عدم القدرة على استخدامه. مسؤوليتنا القصوى تقتصر على قيمة المنتجات المشتراة."
-                : "Bale Store shall not be liable for any direct or indirect damages resulting from the use of or inability to use the website. Our maximum liability is limited to the value of products purchased."}
+                ? "لا يتحمل أسد ستور المسؤولية عن أي أضرار مباشرة أو غير مباشرة ناتجة عن استخدام الموقع أو عدم القدرة على استخدامه. مسؤوليتنا القصوى تقتصر على قيمة المنتجات المشتراة."
+                : "ASAD STORE shall not be liable for any direct or indirect damages resulting from the use of or inability to use the website. Our maximum liability is limited to the value of products purchased."}
             </p>
           </section>
 

@@ -34,7 +34,7 @@ export default function CheckoutPage() {
   });
 
   useDocumentTitle(
-    language === "ar" ? "إتمام الطلب - بالة ستور" : "Checkout - Bale Store",
+    language === "ar" ? "إتمام الطلب - أسد ستور" : "Checkout - ASAD STORE",
     language === "ar" ? "أكمل طلبك" : "Complete your order"
   );
 

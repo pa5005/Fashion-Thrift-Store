@@ -8,10 +8,10 @@ export default function PrivacyPolicy() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "سياسة الخصوصية | بالة ستور" : "Privacy Policy | Bale Store",
+    isArabic ? "سياسة الخصوصية | أسد ستور" : "Privacy Policy | ASAD STORE",
     isArabic
-      ? "تعرف على كيفية جمع واستخدام وحماية بياناتك الشخصية في بالة ستور"
-      : "Learn how Bale Store collects, uses, and protects your personal data"
+      ? "تعرف على كيفية جمع واستخدام وحماية بياناتك الشخصية في أسد ستور"
+      : "Learn how ASAD STORE collects, uses, and protects your personal data"
   );
 
   return (

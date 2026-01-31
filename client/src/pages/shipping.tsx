@@ -8,10 +8,10 @@ export default function ShippingPolicy() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "سياسة الشحن والتوصيل | بالة ستور" : "Shipping Policy | Bale Store",
+    isArabic ? "سياسة الشحن والتوصيل | أسد ستور" : "Shipping Policy | ASAD STORE",
     isArabic
-      ? "تعرف على سياسة الشحن والتوصيل وأوقات التسليم في بالة ستور"
-      : "Learn about Bale Store's shipping policy and delivery times"
+      ? "تعرف على سياسة الشحن والتوصيل وأوقات التسليم في أسد ستور"
+      : "Learn about ASAD STORE's shipping policy and delivery times"
   );
 
   return (

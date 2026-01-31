@@ -15,7 +15,7 @@ export default function FreePage() {
   const { t, language } = useLanguage();
 
   useDocumentTitle(
-    language === "ar" ? "القسم المجاني - بالة ستور" : "Free Section - Bale Store",
+    language === "ar" ? "القسم المجاني - أسد ستور" : "Free Section - ASAD STORE",
     language === "ar" ? t.freePage.metaDesc : t.freePage.metaDesc
   );
 

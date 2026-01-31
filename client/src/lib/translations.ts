@@ -3,7 +3,7 @@ export type Language = "ar" | "en";
 export const translations = {
   ar: {
     common: {
-      storeName: "بالة ستور",
+      storeName: "أسد ستور",
       currency: "دينار",
       free: "مجاناً",
       freeLabel: "مجاني",
@@ -84,7 +84,7 @@ export const translations = {
       contact: "تواصل معنا",
       followUs: "تابعنا",
       rights: "جميع الحقوق محفوظة",
-      email: "info@balestore.jo",
+      email: "info@asadstore.jo",
       phone: "+962 79 000 0000",
     },
     subCategories: {
@@ -158,7 +158,7 @@ export const translations = {
   },
   en: {
     common: {
-      storeName: "Bale Store",
+      storeName: "ASAD STORE",
       currency: "JOD",
       free: "Free",
       freeLabel: "Free",
@@ -239,7 +239,7 @@ export const translations = {
       contact: "Contact Us",
       followUs: "Follow Us",
       rights: "All rights reserved",
-      email: "info@balestore.jo",
+      email: "info@asadstore.jo",
       phone: "+962 79 000 0000",
     },
     subCategories: {

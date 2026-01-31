@@ -21,7 +21,7 @@ export default function AdminLogin() {
 
   useDocumentTitle(
     language === "ar" ? "تسجيل الدخول - لوحة الإدارة" : "Login - Admin Panel",
-    language === "ar" ? "تسجيل الدخول إلى لوحة إدارة بالة ستور" : "Login to Bale Store Admin Panel"
+    language === "ar" ? "تسجيل الدخول إلى لوحة إدارة أسد ستور" : "Login to ASAD STORE Admin Panel"
   );
 
   const handleSubmit = async (e: React.FormEvent) => {

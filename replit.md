@@ -1,8 +1,8 @@
-# Bale Store - بالة ستور
+# ASAD STORE - أسد ستور
 
 ## Overview
 
-Bale Store is a bilingual (Arabic/English) e-commerce web application for selling carefully selected thrift clothing (ثريفت مختارة بعناية). Our clothes go through complete preparation: precise sorting, dry cleaning, sterilization, and ironing. The platform features three main product categories: men's clothing, women's clothing, and free items. Built as a full-stack TypeScript application with a React frontend and Express backend, the site supports:
+ASAD STORE is a bilingual (Arabic/English) e-commerce web application for selling carefully selected thrift clothing (ثريفت مختارة بعناية). Our clothes go through complete preparation: precise sorting, dry cleaning, sterilization, and ironing. The platform features three main product categories: men's clothing, women's clothing, and free items. Built as a full-stack TypeScript application with a React frontend and Express backend, the site supports:
 - Full bilingual support with Arabic RTL and English LTR layouts
 - Dark/light theme switching
 - Jordanian Dinar (JOD/دينار) currency

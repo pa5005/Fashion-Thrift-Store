@@ -27,7 +27,7 @@ export function Header() {
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2" data-testid="link-home">
-            <img src="/logo.png" alt="Bale Store" className="h-12 w-12 object-contain" />
+            <img src="/logo.png" alt="ASAD STORE" className="h-12 w-12 object-contain" />
             <span className="text-2xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent">
               {t.common.storeName}
             </span>

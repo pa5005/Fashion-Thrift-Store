@@ -8,10 +8,10 @@ export default function PaymentPolicy() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "سياسة الدفع | بالة ستور" : "Payment Policy | Bale Store",
+    isArabic ? "سياسة الدفع | أسد ستور" : "Payment Policy | ASAD STORE",
     isArabic
-      ? "تعرف على طرق الدفع المتاحة وسياسة الدفع في بالة ستور"
-      : "Learn about available payment methods and payment policy at Bale Store"
+      ? "تعرف على طرق الدفع المتاحة وسياسة الدفع في أسد ستور"
+      : "Learn about available payment methods and payment policy at ASAD STORE"
   );
 
   return (

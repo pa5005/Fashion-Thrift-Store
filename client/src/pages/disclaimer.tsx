@@ -10,7 +10,7 @@ export default function DisclaimerPage() {
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "إخلاء المسؤولية عن الألوان | بالة ستور" : "Color Disclaimer | Bale Store",
+    isArabic ? "إخلاء المسؤولية عن الألوان | أسد ستور" : "Color Disclaimer | ASAD STORE",
     isArabic
       ? "معلومات مهمة حول اختلافات الألوان في الصور والمنتجات الفعلية"
       : "Important information about color differences between photos and actual products"

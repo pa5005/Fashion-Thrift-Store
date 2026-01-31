@@ -13,7 +13,7 @@ export default function CartPage() {
   const Arrow = isRTL ? ArrowLeft : ArrowRight;
 
   useDocumentTitle(
-    language === "ar" ? "سلة التسوق - بالة ستور" : "Shopping Cart - Bale Store",
+    language === "ar" ? "سلة التسوق - أسد ستور" : "Shopping Cart - ASAD STORE",
     language === "ar" ? "سلة التسوق الخاصة بك" : "Your shopping cart"
   );
 

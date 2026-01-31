@@ -730,8 +730,8 @@ export default function AdminPage() {
   const PRODUCTS_PER_PAGE = 12;
 
   useDocumentTitle(
-    language === "ar" ? "لوحة الإدارة - بالة ستور" : "Admin Panel - Bale Store",
-    language === "ar" ? "إدارة المنتجات في متجر بالة ستور" : "Manage products in Bale Store"
+    language === "ar" ? "لوحة الإدارة - أسد ستور" : "Admin Panel - ASAD STORE",
+    language === "ar" ? "إدارة المنتجات في متجر أسد ستور" : "Manage products in ASAD STORE"
   );
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
@@ -1007,7 +1007,7 @@ const DashboardContent = () => (
           {language === "ar" ? "مرحباً بك في لوحة الإدارة" : "Welcome to Admin Panel"}
         </h2>
         <p className="text-muted-foreground">
-          {language === "ar" ? "إدارة شاملة لمتجر بالة ستور" : "Complete management for Bale Store"}
+          {language === "ar" ? "إدارة شاملة لمتجر أسد ستور" : "Complete management for ASAD STORE"}
         </p>
       </div>
 
