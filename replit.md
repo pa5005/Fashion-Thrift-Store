@@ -19,7 +19,8 @@ Bale Store is a bilingual (Arabic/English) e-commerce web application for sellin
 - **Orders Management**: Admin page for viewing, filtering, and managing orders with status updates
 - **Sales Analytics**: Admin dashboard with revenue stats, daily sales chart, top products/cities
 - **Mobile-First Design**: Bottom navigation bar with glass morphism, 44px+ touch targets, smooth animations, optimized layouts for all pages
-- **AI Image Analysis**: When adding products, admins can analyze product images with AI to auto-fill brand, color, category, description, and more using OpenAI GPT-4 Vision
+- **Multi-Image Products**: Products support multiple images with gallery view, thumbnails, and navigation arrows on product detail pages
+- **AI Multi-Image Analysis**: When adding products, admins can upload multiple images and analyze them together with AI to auto-fill brand, color (25+ color options), category, description, and more using OpenAI GPT-4 Vision
 
 ## User Preferences
 
