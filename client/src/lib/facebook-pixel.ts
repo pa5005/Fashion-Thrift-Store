@@ -81,9 +81,5 @@ export const trackSearch = (searchQuery: string) => {
 export const initFacebookPixel = () => {
   if (typeof window !== 'undefined' && FB_PIXEL_ID) {
     window.FACEBOOK_PIXEL_ID = FB_PIXEL_ID;
-    if (window.fbq) {
-      window.fbq('init', FB_PIXEL_ID);
-      window.fbq('track', 'PageView');
-    }
   }
 };
