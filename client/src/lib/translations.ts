@@ -45,6 +45,7 @@ export const translations = {
     hero: {
       title: "ثريفت مختارة بعناية",
       subtitle: "ملابسنا تمر بمراحل تجهيز كاملة: فرز دقيق، دراي كلين، تعقيم، وإعادة ترتيب لتوصلك نظيفة ومرتبة وجاهزة للإطلالة",
+      tagline: "تشكيلة متنوعة من القطع الجديدة والمستعملة بحالة ممتازة",
       shopNow: "تسوق الآن",
       freeSection: "القسم المجاني",
     },
@@ -201,6 +202,7 @@ export const translations = {
     hero: {
       title: "Carefully Selected Thrift",
       subtitle: "Our clothes go through complete preparation: precise sorting, dry cleaning, sterilization, and ironing to arrive clean, neat and ready to wear",
+      tagline: "A diverse collection of new and pre-loved pieces in excellent condition",
       shopNow: "Shop Now",
       freeSection: "Free Section",
     },

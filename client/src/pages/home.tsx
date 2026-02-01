@@ -164,9 +164,24 @@ export default function Home() {
                 {t.hero.title}
               </span>
             </h1>
-            <p className="text-base md:text-lg text-muted-foreground mb-6 md:mb-8 max-w-xl mx-auto px-2">
+            <p className="text-base md:text-lg text-muted-foreground mb-4 md:mb-6 max-w-xl mx-auto px-2">
               {t.hero.subtitle}
             </p>
+            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-amber-500/10 border border-primary/20 px-4 py-2 rounded-full mb-6 md:mb-8">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                  {language === "ar" ? "جديد" : "New"}
+                </span>
+              </div>
+              <span className="text-muted-foreground">+</span>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                  {language === "ar" ? "مستعمل بحالة ممتازة" : "Pre-loved Excellence"}
+                </span>
+              </div>
+            </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center mb-6 md:mb-8 px-2">
               <Link href="/men">
                 <Button size="lg" className="w-full sm:w-auto gap-2 min-h-[48px] sm:min-h-[44px]" data-testid="button-shop-now">
