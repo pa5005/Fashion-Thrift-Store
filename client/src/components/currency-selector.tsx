@@ -17,7 +17,7 @@ export function CurrencySelector() {
 
   if (isLoading) {
     return (
-      <div className="w-24 h-9 animate-pulse bg-muted rounded-md" />
+      <div className="w-16 sm:w-20 h-8 sm:h-9 animate-pulse bg-muted rounded-md" />
     );
   }
 
@@ -26,10 +26,10 @@ export function CurrencySelector() {
   return (
     <Select value={currency} onValueChange={(value) => setCurrency(value as CurrencyCode)}>
       <SelectTrigger 
-        className="w-auto min-w-[100px] gap-1 border-border/50 bg-background/50 backdrop-blur-sm"
+        className="w-auto min-w-[60px] sm:min-w-[80px] h-8 sm:h-9 gap-0.5 sm:gap-1 px-2 sm:px-3 text-xs sm:text-sm border-border/50 bg-background/50 backdrop-blur-sm"
         data-testid="select-currency"
       >
-        <Globe className="w-4 h-4 text-muted-foreground" />
+        <Globe className="w-3 h-3 sm:w-4 sm:h-4 text-muted-foreground shrink-0" />
         <SelectValue>
           {isRTL ? currencies[currency].symbolAr : currencies[currency].symbol}
         </SelectValue>

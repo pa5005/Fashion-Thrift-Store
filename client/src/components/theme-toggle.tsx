@@ -9,13 +9,14 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
+      className="h-8 w-8 sm:h-9 sm:w-9"
       onClick={toggleTheme}
       data-testid="button-theme-toggle"
     >
       {theme === "light" ? (
-        <Moon className="h-5 w-5" />
+        <Moon className="h-4 w-4 sm:h-5 sm:w-5" />
       ) : (
-        <Sun className="h-5 w-5" />
+        <Sun className="h-4 w-4 sm:h-5 sm:w-5" />
       )}
     </Button>
   );

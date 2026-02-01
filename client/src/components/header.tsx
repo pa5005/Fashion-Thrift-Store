@@ -25,16 +25,16 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2" data-testid="link-home">
-            <img src="/logo.png" alt="ASAD STORE" className="h-12 w-12 object-contain" />
-            <span className="text-2xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent">
+      <div className="container mx-auto px-2 sm:px-4">
+        <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="flex items-center gap-1.5 sm:gap-2 shrink-0" data-testid="link-home">
+            <img src="/logo.png" alt="ASAD STORE" className="h-8 w-8 sm:h-10 sm:w-10 lg:h-12 lg:w-12 object-contain" />
+            <span className="text-base sm:text-lg lg:text-2xl font-bold bg-gradient-to-l from-primary to-accent bg-clip-text text-transparent whitespace-nowrap">
               {t.common.storeName}
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href}>
                 <Button
@@ -51,17 +51,17 @@ export function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 sm:gap-1 lg:gap-2">
             <Link href="/cart">
               <Button
                 variant="ghost"
                 size="icon"
-                className="relative"
+                className="relative h-8 w-8 sm:h-9 sm:w-9"
                 data-testid="button-cart"
               >
-                <ShoppingCart className="h-5 w-5" />
+                <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
                 {totalItems > 0 && (
-                  <Badge className="absolute -top-1 -end-1 h-5 min-w-[1.25rem] px-1 text-xs flex items-center justify-center">
+                  <Badge className="absolute -top-1 -end-1 h-4 sm:h-5 min-w-[1rem] sm:min-w-[1.25rem] px-0.5 sm:px-1 text-[10px] sm:text-xs flex items-center justify-center">
                     {totalItems}
                   </Badge>
                 )}
@@ -73,17 +73,17 @@ export function Header() {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden"
+              className="lg:hidden h-8 w-8 sm:h-9 sm:w-9"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               data-testid="button-mobile-menu"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <X className="h-4 w-4 sm:h-5 sm:w-5" /> : <Menu className="h-4 w-4 sm:h-5 sm:w-5" />}
             </Button>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <nav className="md:hidden py-4 border-t flex flex-col gap-1">
+          <nav className="lg:hidden py-4 border-t flex flex-col gap-1">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href} onClick={() => setMobileMenuOpen(false)}>
                 <Button
