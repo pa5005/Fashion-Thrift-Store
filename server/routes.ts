@@ -406,9 +406,15 @@ export async function registerRoutes(
         // Get first image or placeholder
         let images: string[] = [];
         try {
-          images = product.images ? JSON.parse(product.images) : [];
+          if (product.images && product.images.trim()) {
+            images = JSON.parse(product.images);
+          }
         } catch (e) {
-          images = product.imageUrl ? [product.imageUrl] : [];
+          // JSON parse failed, ignore
+        }
+        // Fallback to imageUrl if no images array
+        if (images.length === 0 && product.imageUrl) {
+          images = [product.imageUrl];
         }
         const mainImage = images[0] || '';
         
