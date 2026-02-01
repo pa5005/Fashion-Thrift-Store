@@ -451,6 +451,19 @@ export async function registerRoutes(
         "yellow": { hex: "#FFFF00", ar: "أصفر" },
       };
 
+      // Convert AVIF image to base64 PNG for OpenAI compatibility
+      let processedImageUrl = imageUrl;
+      try {
+        const imgResponse = await fetch(imageUrl);
+        const arrayBuffer = await imgResponse.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        const pngBuffer = await sharp(buffer).png().toBuffer();
+        const base64 = pngBuffer.toString("base64");
+        processedImageUrl = `data:image/png;base64,${base64}`;
+      } catch (err) {
+        console.error("Error converting image:", err);
+      }
+
       const response = await openai.chat.completions.create({
         model: "gpt-5.2",
         messages: [
@@ -475,7 +488,7 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
             content: [
               {
                 type: "image_url",
-                image_url: { url: imageUrl }
+                image_url: { url: processedImageUrl }
               },
               {
                 type: "text",
@@ -609,10 +622,30 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
         "multicolor": { hex: "#FF69B4", ar: "متعدد الألوان" },
       };
 
-      // Build image content for all images
-      const imageContent = imageUrls.map((url: string) => ({
-        type: "image_url" as const,
-        image_url: { url }
+      // Convert AVIF images to base64 PNG for OpenAI compatibility
+      const imageContent = await Promise.all(imageUrls.map(async (url: string) => {
+        try {
+          // Download the image
+          const response = await fetch(url);
+          const arrayBuffer = await response.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+          
+          // Convert to PNG using sharp (OpenAI doesn't support AVIF)
+          const pngBuffer = await sharp(buffer).png().toBuffer();
+          const base64 = pngBuffer.toString("base64");
+          
+          return {
+            type: "image_url" as const,
+            image_url: { url: `data:image/png;base64,${base64}` }
+          };
+        } catch (err) {
+          console.error("Error converting image:", url, err);
+          // Fallback to original URL
+          return {
+            type: "image_url" as const,
+            image_url: { url }
+          };
+        }
       }));
 
       const response = await openai.chat.completions.create({
