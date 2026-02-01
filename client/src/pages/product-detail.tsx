@@ -351,6 +351,51 @@ export default function ProductDetail() {
               </CardContent>
             </Card>
 
+            {(product.availableSizes || product.availableColors) && (
+              <Card className="mb-4 sm:mb-6 border-card-border">
+                <CardContent className="p-3 sm:p-4 space-y-4">
+                  {product.availableSizes && (() => {
+                    const availableSizes: string[] = JSON.parse(product.availableSizes);
+                    return availableSizes.length > 0 && (
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">
+                          {language === "ar" ? "الأحجام المتوفرة" : "Available Sizes"}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {availableSizes.map(size => (
+                            <Badge key={size} variant="outline" className="text-sm">
+                              {size}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  {product.availableColors && (() => {
+                    const availableColors: Array<{hex: string; ar: string; en: string}> = JSON.parse(product.availableColors);
+                    return availableColors.length > 0 && (
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">
+                          {language === "ar" ? "الألوان المتوفرة" : "Available Colors"}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {availableColors.map(color => (
+                            <Badge key={color.hex} variant="outline" className="text-sm gap-1.5">
+                              <div 
+                                className="w-3 h-3 rounded-full border" 
+                                style={{ backgroundColor: color.hex }}
+                              />
+                              {language === "ar" ? color.ar : color.en}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+            )}
+
             <div className="flex flex-col gap-3 mb-4 sm:mb-6">
               <Button 
                 size="lg" 

@@ -129,6 +129,8 @@ const defaultProduct: Omit<InsertProduct, "id"> = {
   size: "M",
   color: "#000000",
   colorAr: "أسود",
+  availableSizes: null,
+  availableColors: null,
   condition: "excellent",
   imageUrl: "",
   images: null,
@@ -601,6 +603,74 @@ function ProductForm({
           <span className="text-sm text-muted-foreground">
             {data.inStock ? t.common.available : t.common.unavailable}
           </span>
+        </div>
+      </div>
+    </div>
+
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Label>{language === "ar" ? "الأحجام المتوفرة" : "Available Sizes"}</Label>
+        <p className="text-xs text-muted-foreground">
+          {language === "ar" ? "اضغط لتحديد الأحجام المتوفرة لهذا المنتج" : "Click to select available sizes for this product"}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {sizes.map(size => {
+            const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+            const isSelected = selectedSizes.includes(size);
+            return (
+              <Button
+                key={size}
+                type="button"
+                variant={isSelected ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  const newSizes = isSelected 
+                    ? selectedSizes.filter(s => s !== size)
+                    : [...selectedSizes, size];
+                  onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
+                }}
+                data-testid={`button-size-${size}`}
+              >
+                {size}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label>{language === "ar" ? "الألوان المتوفرة" : "Available Colors"}</Label>
+        <p className="text-xs text-muted-foreground">
+          {language === "ar" ? "اضغط لتحديد الألوان المتوفرة لهذا المنتج" : "Click to select available colors for this product"}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {colors.map(color => {
+            const selectedColors: Array<{hex: string; ar: string; en: string}> = data.availableColors ? JSON.parse(data.availableColors) : [];
+            const isSelected = selectedColors.some(c => c.hex === color.value);
+            return (
+              <Button
+                key={color.value}
+                type="button"
+                variant={isSelected ? "default" : "outline"}
+                size="sm"
+                className="gap-2"
+                onClick={() => {
+                  const colorObj = { hex: color.value, ar: color.labelAr, en: color.labelEn };
+                  const newColors = isSelected 
+                    ? selectedColors.filter(c => c.hex !== color.value)
+                    : [...selectedColors, colorObj];
+                  onChange("availableColors", newColors.length > 0 ? JSON.stringify(newColors) : null);
+                }}
+                data-testid={`button-color-${color.value}`}
+              >
+                <div 
+                  className="w-4 h-4 rounded-full border" 
+                  style={{ backgroundColor: color.value === "#MULTI" ? "linear-gradient(45deg, red, blue, green)" : color.value }}
+                />
+                {language === "ar" ? color.labelAr : color.labelEn}
+              </Button>
+            );
+          })}
         </div>
       </div>
     </div>
