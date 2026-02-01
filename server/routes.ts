@@ -430,11 +430,19 @@ export async function registerRoutes(
         const condition = product.isNew ? 'new' : 'used';
         const availability = product.inStock ? 'in stock' : 'out of stock';
         
+        // Combine Arabic and English names
+        const combinedName = product.nameAr 
+          ? `${product.nameAr} | ${product.name}` 
+          : product.name;
+        const combinedDescription = product.descriptionAr 
+          ? `${product.descriptionAr}\n\n${product.description || product.name}` 
+          : (product.description || product.name);
+        
         xml += `
 <item>
   <g:id>${product.id}</g:id>
-  <g:title>${escapeXml(product.name)}</g:title>
-  <g:description>${escapeXml(product.description || product.name)}</g:description>
+  <g:title>${escapeXml(combinedName)}</g:title>
+  <g:description>${escapeXml(combinedDescription)}</g:description>
   <g:link>${baseUrl}/product/${product.id}</g:link>
   <g:image_link>${escapeXml(mainImage)}</g:image_link>
   <g:brand>${escapeXml(product.brand || 'ASAD Store')}</g:brand>
