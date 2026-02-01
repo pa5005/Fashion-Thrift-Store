@@ -150,10 +150,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Email and order data required" });
       }
 
+      const normalizedEmail = email.trim().toLowerCase();
       const code = generateVerificationCode();
       const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-      verificationCodes.set(email, { code, expires, orderData });
+      verificationCodes.set(normalizedEmail, { code, expires, orderData });
+      console.log("Verification code sent to:", normalizedEmail, "Code:", code);
 
       await sendBrevoEmail(
         email,
@@ -191,18 +193,23 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Email and code required" });
       }
 
-      const stored = verificationCodes.get(email);
+      const trimmedEmail = email.trim().toLowerCase();
+      const trimmedCode = code.trim();
+
+      const stored = verificationCodes.get(trimmedEmail);
       
       if (!stored) {
-        return res.status(400).json({ error: "No verification code found" });
+        console.log("No verification code found for email:", trimmedEmail);
+        return res.status(400).json({ error: "No verification code found. Please request a new code." });
       }
 
       if (Date.now() > stored.expires) {
-        verificationCodes.delete(email);
-        return res.status(400).json({ error: "Verification code expired" });
+        verificationCodes.delete(trimmedEmail);
+        return res.status(400).json({ error: "Verification code expired. Please request a new code." });
       }
 
-      if (stored.code !== code) {
+      if (stored.code !== trimmedCode) {
+        console.log("Code mismatch - expected:", stored.code, "received:", trimmedCode);
         return res.status(400).json({ error: "Invalid verification code" });
       }
 
