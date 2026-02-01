@@ -560,9 +560,11 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
       }
 
       res.json(validatedAnalysis);
-    } catch (error) {
-      console.error("Error analyzing image:", error);
-      res.status(500).json({ error: "Failed to analyze image" });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : "";
+      console.error("Error analyzing image:", errorMessage, errorStack);
+      res.status(500).json({ error: "Failed to analyze image", details: errorMessage });
     }
   });
 
@@ -706,9 +708,11 @@ IMPORTANT: Analyze ALL images together. Return ONLY the JSON object. No explanat
       }
 
       res.json(validatedAnalysis);
-    } catch (error) {
-      console.error("Error analyzing images:", error);
-      res.status(500).json({ error: "Failed to analyze images" });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : "";
+      console.error("Error analyzing images:", errorMessage, errorStack);
+      res.status(500).json({ error: "Failed to analyze images", details: errorMessage });
     }
   });
 
