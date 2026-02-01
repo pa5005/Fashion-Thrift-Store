@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, real } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, real, bigint } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -105,8 +105,8 @@ export const verificationCodes = pgTable("verification_codes", {
   email: varchar("email").primaryKey(),
   code: varchar("code").notNull(),
   orderData: text("order_data").notNull(), // JSON string of order data
-  expiresAt: integer("expires_at").notNull(),
-  createdAt: integer("created_at").notNull(),
+  expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
 export type VerificationCode = typeof verificationCodes.$inferSelect;
