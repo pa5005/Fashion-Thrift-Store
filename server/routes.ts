@@ -362,6 +362,98 @@ export async function registerRoutes(
     }
   });
 
+// Facebook Product Feed (XML format for Commerce Manager)
+  app.get("/feed/facebook.xml", async (req, res) => {
+    try {
+      const products = await storage.getAllProducts();
+      const baseUrl = `https://${req.get('host')}`;
+      
+      // Escape XML special characters
+      const escapeXml = (str: string) => {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+      };
+      
+      // Category mapping for Facebook
+      const getCategoryId = (category: string) => {
+        switch (category) {
+          case 'men': return '1604'; // Apparel & Accessories > Clothing > Men
+          case 'women': return '2271'; // Apparel & Accessories > Clothing > Women
+          case 'free': return '166'; // Apparel & Accessories
+          default: return '166';
+        }
+      };
+      
+      const categoryNames: Record<string, string> = {
+        'men': "ملابس رجالية - Men's Clothing",
+        'women': "ملابس نسائية - Women's Clothing",
+        'free': "منتجات مجانية - Free Items"
+      };
+      
+      let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+<channel>
+<title>ASAD Store - أسد ستور</title>
+<link>${baseUrl}</link>
+<description>ثريفت مختارة بعناية - Carefully Selected Thrift</description>
+`;
+      
+      for (const product of products) {
+        // Get first image or placeholder
+        let images: string[] = [];
+        try {
+          images = product.images ? JSON.parse(product.images) : [];
+        } catch (e) {
+          images = product.imageUrl ? [product.imageUrl] : [];
+        }
+        const mainImage = images[0] || '';
+        
+        // Get available sizes
+        let sizes: string[] = [];
+        try {
+          sizes = product.availableSizes ? JSON.parse(product.availableSizes) : [];
+        } catch (e) {
+          sizes = [];
+        }
+        
+        // Condition based on isNew flag
+        const condition = product.isNew ? 'new' : 'used';
+        const availability = product.inStock ? 'in stock' : 'out of stock';
+        
+        xml += `
+<item>
+  <g:id>${product.id}</g:id>
+  <g:title>${escapeXml(product.name)}</g:title>
+  <g:description>${escapeXml(product.description || product.name)}</g:description>
+  <g:link>${baseUrl}/product/${product.id}</g:link>
+  <g:image_link>${escapeXml(mainImage)}</g:image_link>
+  <g:brand>${escapeXml(product.brand || 'ASAD Store')}</g:brand>
+  <g:condition>${condition}</g:condition>
+  <g:availability>${availability}</g:availability>
+  <g:price>${product.price.toFixed(2)} JOD</g:price>
+  <g:google_product_category>${getCategoryId(product.category)}</g:google_product_category>
+  <g:product_type>${escapeXml(categoryNames[product.category] || product.category)}</g:product_type>
+  <g:color>${escapeXml(product.color || '')}</g:color>
+  ${sizes.length > 0 ? `<g:size>${escapeXml(sizes.join(', '))}</g:size>` : ''}
+</item>`;
+      }
+      
+      xml += `
+</channel>
+</rss>`;
+      
+      res.set('Content-Type', 'application/xml');
+      res.send(xml);
+    } catch (error) {
+      console.error("Error generating Facebook feed:", error);
+      res.status(500).send("Error generating feed");
+    }
+  });
+
   app.get("/api/products", async (req, res) => {
     try {
       const { category } = req.query;
