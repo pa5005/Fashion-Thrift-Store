@@ -37,6 +37,67 @@ async function sendBrevoEmail(to: string, subject: string, htmlContent: string) 
   return response.json();
 }
 
+// Add contact to Brevo list
+async function addBrevoContact(email: string, name: string, phone: string, city: string) {
+  try {
+    // First, create or update the contact
+    const createResponse = await fetch("https://api.brevo.com/v3/contacts", {
+      method: "POST",
+      headers: {
+        "accept": "application/json",
+        "api-key": BREVO_API_KEY || "",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email,
+        attributes: {
+          FIRSTNAME: name,
+          SMS: phone,
+          CITY: city,
+        },
+        listIds: [2], // List ID 2 as specified
+        updateEnabled: true, // Update if contact already exists
+      }),
+    });
+    
+    if (!createResponse.ok) {
+      const error = await createResponse.text();
+      console.log("Brevo contact response:", error);
+      // If contact exists, try to update it
+      if (createResponse.status === 400) {
+        // Update existing contact's list
+        const updateResponse = await fetch(`https://api.brevo.com/v3/contacts/${encodeURIComponent(email)}`, {
+          method: "PUT",
+          headers: {
+            "accept": "application/json",
+            "api-key": BREVO_API_KEY || "",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            attributes: {
+              FIRSTNAME: name,
+              SMS: phone,
+              CITY: city,
+            },
+            listIds: [2],
+          }),
+        });
+        if (updateResponse.ok) {
+          console.log("Brevo contact updated:", email);
+          return true;
+        }
+      }
+      return false;
+    }
+    
+    console.log("Brevo contact created:", email);
+    return true;
+  } catch (error) {
+    console.error("Error adding Brevo contact:", error);
+    return false;
+  }
+}
+
 // Status translations and email content
 const statusInfo: Record<OrderStatus, { ar: string; en: string; color: string; message: string }> = {
   pending: { ar: "قيد الانتظار", en: "Pending", color: "#f59e0b", message: "طلبك قيد المراجعة وسيتم تأكيده قريباً" },
@@ -285,6 +346,14 @@ export async function registerRoutes(
       
       // Only delete verification code after order is successfully created
       await storage.deleteVerificationCode(trimmedEmail);
+      
+      // Add customer to Brevo contact list
+      try {
+        await addBrevoContact(trimmedEmail, orderData.name, orderData.phone, orderData.city);
+      } catch (contactError) {
+        console.error("Failed to add Brevo contact:", contactError);
+        // Don't fail the order if contact creation fails
+      }
       
       res.json({ success: true, message: "Order confirmed", orderData: stored.orderData, orderNumber });
     } catch (error) {
