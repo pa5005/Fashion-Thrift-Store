@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import type { Product } from "@shared/schema";
+import { trackAddToCart } from "@/lib/facebook-pixel";
 
 interface CartItem {
   product: Product;
@@ -37,6 +38,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (existing) {
         return prev;
       }
+      // Track Facebook Pixel AddToCart event
+      trackAddToCart(product.id, product.name, product.price, 1);
       return [...prev, { product, quantity: 1 }];
     });
   };

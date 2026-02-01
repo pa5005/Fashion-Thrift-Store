@@ -22,6 +22,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
+import { trackViewContent } from "@/lib/facebook-pixel";
 import type { Product } from "@shared/schema";
 
 const conditionColors = {
@@ -93,6 +94,13 @@ export default function ProductDetail() {
       : `${t.productDetail.productNotFound} - ${t.common.storeName}`,
     productDesc || (language === "ar" ? "تفاصيل المنتج في متجر أسد ستور" : "Product details at ASAD STORE")
   );
+
+  // Track Facebook Pixel ViewContent event
+  useEffect(() => {
+    if (product) {
+      trackViewContent(product.id, product.name, product.price, product.category);
+    }
+  }, [product?.id]);
 
   if (isLoading) {
     return (

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { useCart } from "@/contexts/cart-context";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { trackInitiateCheckout, trackPurchase } from "@/lib/facebook-pixel";
 
 export default function CheckoutPage() {
   const { t, language, isRTL } = useLanguage();
@@ -39,6 +40,21 @@ export default function CheckoutPage() {
     language === "ar" ? "إتمام الطلب - أسد ستور" : "Checkout - ASAD STORE",
     language === "ar" ? "أكمل طلبك" : "Complete your order"
   );
+
+  // Track Facebook Pixel InitiateCheckout event
+  useEffect(() => {
+    if (items.length > 0) {
+      trackInitiateCheckout(
+        items.map(({ product, quantity }) => ({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          quantity,
+        })),
+        totalPrice
+      );
+    }
+  }, []);
 
   if (items.length === 0 && !orderComplete && !showVerification) {
     navigate("/cart");
@@ -121,6 +137,16 @@ export default function CheckoutPage() {
           console.error("Failed to mark free code as used", e);
         }
       }
+
+      // Track Facebook Pixel Purchase event
+      trackPurchase(
+        `order-${Date.now()}`,
+        items.map(({ product, quantity }) => ({
+          id: product.id,
+          quantity,
+        })),
+        totalPrice
+      );
 
       setOrderComplete(true);
       clearCart();
@@ -252,7 +278,7 @@ export default function CheckoutPage() {
                   {language === "ar" ? "لم تستلم الرمز؟" : "Didn't receive the code?"}
                 </span>
                 <Button 
-                  variant="link" 
+                  variant="ghost" 
                   size="sm" 
                   onClick={handleResendCode}
                   disabled={isSubmitting}
