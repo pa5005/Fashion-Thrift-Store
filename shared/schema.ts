@@ -88,8 +88,8 @@ export const orders = pgTable("orders", {
   shippingCost: real("shipping_cost").notNull(),
   total: real("total").notNull(),
   status: text("status").notNull().default("pending"),
-  createdAt: integer("created_at").notNull(),
-  updatedAt: integer("updated_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 
 export type Order = typeof orders.$inferSelect;

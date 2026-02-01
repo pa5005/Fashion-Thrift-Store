@@ -220,17 +220,14 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid verification code" });
       }
 
-      // Code is valid - complete the order
-      await storage.deleteVerificationCode(trimmedEmail);
-      
-      // Save order to storage
+      // Code is valid - save order to storage first
       const orderNumber = await generateOrderNumber();
       const orderData = JSON.parse(stored.orderData);
       
       const newOrder = await storage.createOrder({
         orderNumber,
         customerName: orderData.name,
-        customerEmail: email,
+        customerEmail: trimmedEmail,
         customerPhone: orderData.phone,
         city: orderData.city,
         address: orderData.address,
@@ -243,6 +240,9 @@ export async function registerRoutes(
         createdAt: Date.now(),
         updatedAt: Date.now(),
       });
+      
+      // Only delete verification code after order is successfully created
+      await storage.deleteVerificationCode(trimmedEmail);
       
       res.json({ success: true, message: "Order confirmed", orderData: stored.orderData, orderNumber });
     } catch (error) {
