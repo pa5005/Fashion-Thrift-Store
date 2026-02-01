@@ -37,8 +37,7 @@ async function sendBrevoEmail(to: string, subject: string, htmlContent: string) 
   return response.json();
 }
 
-// Store verification codes temporarily (in production, use Redis or database)
-const verificationCodes = new Map<string, { code: string; expires: number; orderData: any }>();
+// Verification codes are now stored in the database (see storage.ts)
 
 // Rate limiting for screenshot uploads (IP-based)
 const screenshotRateLimits = new Map<string, { count: number; resetAt: number }>();
@@ -152,10 +151,17 @@ export async function registerRoutes(
 
       const normalizedEmail = email.trim().toLowerCase();
       const code = generateVerificationCode();
-      const expires = Date.now() + 10 * 60 * 1000; // 10 minutes
+      const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-      verificationCodes.set(normalizedEmail, { code, expires, orderData });
-      console.log("Verification code sent to:", normalizedEmail, "Code:", code);
+      // Save to database (persists across server restarts)
+      await storage.saveVerificationCode({
+        email: normalizedEmail,
+        code,
+        orderData: JSON.stringify(orderData),
+        expiresAt,
+        createdAt: Date.now(),
+      });
+      console.log("Verification code saved to DB for:", normalizedEmail, "Code:", code);
 
       await sendBrevoEmail(
         email,
@@ -196,15 +202,16 @@ export async function registerRoutes(
       const trimmedEmail = email.trim().toLowerCase();
       const trimmedCode = code.trim();
 
-      const stored = verificationCodes.get(trimmedEmail);
+      // Get from database
+      const stored = await storage.getVerificationCode(trimmedEmail);
       
       if (!stored) {
-        console.log("No verification code found for email:", trimmedEmail);
+        console.log("No verification code found in DB for email:", trimmedEmail);
         return res.status(400).json({ error: "No verification code found. Please request a new code." });
       }
 
-      if (Date.now() > stored.expires) {
-        verificationCodes.delete(trimmedEmail);
+      if (Date.now() > stored.expiresAt) {
+        await storage.deleteVerificationCode(trimmedEmail);
         return res.status(400).json({ error: "Verification code expired. Please request a new code." });
       }
 
@@ -214,11 +221,11 @@ export async function registerRoutes(
       }
 
       // Code is valid - complete the order
-      verificationCodes.delete(email);
+      await storage.deleteVerificationCode(trimmedEmail);
       
       // Save order to storage
       const orderNumber = await generateOrderNumber();
-      const orderData = stored.orderData;
+      const orderData = JSON.parse(stored.orderData);
       
       const newOrder = await storage.createOrder({
         orderNumber,

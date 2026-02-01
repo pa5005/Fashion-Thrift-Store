@@ -3,10 +3,11 @@ import {
   type Product, type InsertProduct, 
   type FreeCode, type InsertFreeCode,
   type Order, type InsertOrder,
-  users, products, freeCodes, orders 
+  type VerificationCode, type InsertVerificationCode,
+  users, products, freeCodes, orders, verificationCodes 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, lt } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -31,6 +32,11 @@ export interface IStorage {
   createOrder(order: InsertOrder): Promise<Order>;
   updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
   getOrderCount(): Promise<number>;
+  // Verification codes
+  getVerificationCode(email: string): Promise<VerificationCode | undefined>;
+  saveVerificationCode(data: InsertVerificationCode): Promise<VerificationCode>;
+  deleteVerificationCode(email: string): Promise<boolean>;
+  cleanupExpiredCodes(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -146,6 +152,29 @@ export class DatabaseStorage implements IStorage {
   async getOrderCount(): Promise<number> {
     const allOrders = await db.select().from(orders);
     return allOrders.length;
+  }
+
+  // Verification codes
+  async getVerificationCode(email: string): Promise<VerificationCode | undefined> {
+    const [code] = await db.select().from(verificationCodes).where(eq(verificationCodes.email, email));
+    return code;
+  }
+
+  async saveVerificationCode(data: InsertVerificationCode): Promise<VerificationCode> {
+    // Delete any existing code for this email first
+    await db.delete(verificationCodes).where(eq(verificationCodes.email, data.email));
+    // Insert new code
+    const [code] = await db.insert(verificationCodes).values(data).returning();
+    return code;
+  }
+
+  async deleteVerificationCode(email: string): Promise<boolean> {
+    const result = await db.delete(verificationCodes).where(eq(verificationCodes.email, email));
+    return true;
+  }
+
+  async cleanupExpiredCodes(): Promise<void> {
+    await db.delete(verificationCodes).where(lt(verificationCodes.expiresAt, Date.now()));
   }
 }
 

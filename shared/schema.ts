@@ -99,3 +99,15 @@ export type InsertOrder = typeof orders.$inferInsert;
 export interface OrderWithItems extends Omit<Order, 'items'> {
   items: OrderItem[];
 }
+
+// Verification codes table (for email verification during checkout)
+export const verificationCodes = pgTable("verification_codes", {
+  email: varchar("email").primaryKey(),
+  code: varchar("code").notNull(),
+  orderData: text("order_data").notNull(), // JSON string of order data
+  expiresAt: integer("expires_at").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export type VerificationCode = typeof verificationCodes.$inferSelect;
+export type InsertVerificationCode = typeof verificationCodes.$inferInsert;
