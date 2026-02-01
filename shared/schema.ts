@@ -39,6 +39,7 @@ export const products = pgTable("products", {
   colorAr: text("color_ar").notNull(),
   availableSizes: text("available_sizes"), // JSON array of available sizes
   availableColors: text("available_colors"), // JSON array of available colors [{hex, ar, en}]
+  isNew: boolean("is_new").notNull().default(false), // true = new, false = used
   imageUrl: text("image_url").notNull(),
   images: text("images"), // JSON array of additional image URLs
   inStock: boolean("in_stock").notNull().default(true),

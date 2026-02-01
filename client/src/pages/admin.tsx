@@ -131,6 +131,7 @@ const defaultProduct: Omit<InsertProduct, "id"> = {
   colorAr: "أسود",
   availableSizes: null,
   availableColors: null,
+  isNew: false,
   condition: "excellent",
   imageUrl: "",
   images: null,
@@ -602,6 +603,19 @@ function ProductForm({
           />
           <span className="text-sm text-muted-foreground">
             {data.inStock ? t.common.available : t.common.unavailable}
+          </span>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label>{language === "ar" ? "حالة المنتج" : "Product Status"}</Label>
+        <div className="flex items-center h-9 gap-2">
+          <Switch
+            checked={data.isNew || false}
+            onCheckedChange={v => onChange("isNew", v)}
+            data-testid="switch-is-new"
+          />
+          <span className="text-sm text-muted-foreground">
+            {data.isNew ? (language === "ar" ? "جديد" : "New") : (language === "ar" ? "مستعمل" : "Used")}
           </span>
         </div>
       </div>
