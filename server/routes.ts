@@ -4,12 +4,38 @@ import { storage } from "./storage";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import multer, { FileFilterCallback } from "multer";
 import { randomUUID } from "crypto";
-import { Resend } from "resend";
 import sharp from "sharp";
 import type { OrderStatus, OrderItem, OrderWithItems } from "@shared/schema";
 import { openai } from "./replit_integrations/image/client";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Brevo email configuration
+const BREVO_API_KEY = process.env.BREVO_API_KEY;
+const BREVO_SENDER_EMAIL = "admin@asadst.com";
+const BREVO_SENDER_NAME = "ASAD Store";
+
+async function sendBrevoEmail(to: string, subject: string, htmlContent: string) {
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "accept": "application/json",
+      "api-key": BREVO_API_KEY || "",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL },
+      to: [{ email: to }],
+      subject,
+      htmlContent,
+    }),
+  });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Brevo API error: ${error}`);
+  }
+  
+  return response.json();
+}
 
 // Store verification codes temporarily (in production, use Redis or database)
 const verificationCodes = new Map<string, { code: string; expires: number; orderData: any }>();
@@ -129,13 +155,12 @@ export async function registerRoutes(
 
       verificationCodes.set(email, { code, expires, orderData });
 
-      await resend.emails.send({
-        from: "Bale Store <onboarding@resend.dev>",
-        to: email,
-        subject: "رمز تأكيد الطلب - Bale Store Order Verification",
-        html: `
+      await sendBrevoEmail(
+        email,
+        "رمز تأكيد الطلب - ASAD Store Order Verification",
+        `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; direction: rtl; text-align: right;">
-            <h1 style="color: #7c3aed;">بالة ستور - Bale Store</h1>
+            <h1 style="color: #7c3aed;">أسد ستور - ASAD Store</h1>
             <h2>رمز تأكيد الطلب</h2>
             <p>مرحباً ${orderData.name}،</p>
             <p>رمز التأكيد الخاص بك هو:</p>
@@ -145,10 +170,10 @@ export async function registerRoutes(
             <p>هذا الرمز صالح لمدة 10 دقائق.</p>
             <p style="color: #666; font-size: 14px;">إذا لم تقم بطلب هذا الرمز، يرجى تجاهل هذا البريد.</p>
             <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-            <p style="color: #999; font-size: 12px; text-align: center;">Bale Store - بالة ستور</p>
+            <p style="color: #999; font-size: 12px; text-align: center;">ASAD Store - أسد ستور</p>
           </div>
-        `,
-      });
+        `
+      );
 
       res.json({ success: true, message: "Verification code sent" });
     } catch (error) {
