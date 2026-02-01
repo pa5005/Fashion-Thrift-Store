@@ -5,7 +5,7 @@ declare global {
   }
 }
 
-export const FB_PIXEL_ID = import.meta.env.VITE_FACEBOOK_PIXEL_ID || '';
+export const FB_PIXEL_ID = import.meta.env.VITE_FACEBOOK_PIXEL_ID || '1231448275613074';
 
 export const trackPageView = () => {
   if (typeof window !== 'undefined' && window.fbq && FB_PIXEL_ID) {

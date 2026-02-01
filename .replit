@@ -44,6 +44,7 @@ waitForPort = 5000
 DO_SPACES_BUCKET = "cryptoimage"
 DO_SPACES_ENDPOINT = "nyc3.digitaloceanspaces.com"
 DO_SPACES_CDN_ENDPOINT = "cryptoimage.nyc3.digitaloceanspaces.com"
+VITE_FACEBOOK_PIXEL_ID = "1231448275613074"
 
 [agent]
 integrations = ["javascript_openai_ai_integrations:2.0.0"]
