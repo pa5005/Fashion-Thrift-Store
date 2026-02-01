@@ -37,6 +37,48 @@ async function sendBrevoEmail(to: string, subject: string, htmlContent: string) 
   return response.json();
 }
 
+// Status translations and email content
+const statusInfo: Record<OrderStatus, { ar: string; en: string; color: string; message: string }> = {
+  pending: { ar: "قيد الانتظار", en: "Pending", color: "#f59e0b", message: "طلبك قيد المراجعة وسيتم تأكيده قريباً" },
+  confirmed: { ar: "مؤكد", en: "Confirmed", color: "#22c55e", message: "تم تأكيد طلبك وسيتم تجهيزه قريباً" },
+  processing: { ar: "قيد التجهيز", en: "Processing", color: "#a855f7", message: "طلبك قيد التجهيز والتحضير للشحن" },
+  shipped: { ar: "تم الشحن", en: "Shipped", color: "#3b82f6", message: "طلبك في الطريق إليك! توقع وصوله قريباً" },
+  delivered: { ar: "تم التوصيل", en: "Delivered", color: "#10b981", message: "تم توصيل طلبك بنجاح. شكراً لتسوقك معنا!" },
+  cancelled: { ar: "ملغي", en: "Cancelled", color: "#ef4444", message: "تم إلغاء طلبك. للاستفسار تواصل معنا" },
+};
+
+async function sendOrderStatusEmail(email: string, customerName: string, orderNumber: string, status: OrderStatus) {
+  const info = statusInfo[status];
+  
+  await sendBrevoEmail(
+    email,
+    `تحديث حالة الطلب ${orderNumber} - ASAD Store`,
+    `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; direction: rtl; text-align: right;">
+        <h1 style="color: #7c3aed;">أسد ستور - ASAD Store</h1>
+        <h2>تحديث حالة الطلب</h2>
+        <p>مرحباً ${customerName}،</p>
+        <p>تم تحديث حالة طلبك رقم <strong>${orderNumber}</strong></p>
+        
+        <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
+          <p style="margin: 0 0 10px 0; color: #666;">الحالة الجديدة:</p>
+          <span style="font-size: 24px; font-weight: bold; color: ${info.color}; background: white; padding: 10px 20px; border-radius: 20px; display: inline-block;">
+            ${info.ar}
+          </span>
+        </div>
+        
+        <p style="font-size: 16px; color: #333; background: #faf5ff; padding: 15px; border-radius: 8px; border-right: 4px solid #7c3aed;">
+          ${info.message}
+        </p>
+        
+        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+        <p style="color: #999; font-size: 12px; text-align: center;">ASAD Store - أسد ستور</p>
+        <p style="color: #999; font-size: 12px; text-align: center;">للاستفسارات: admin@asadst.com</p>
+      </div>
+    `
+  );
+}
+
 // Verification codes are now stored in the database (see storage.ts)
 
 // Rate limiting for screenshot uploads (IP-based)
@@ -907,8 +949,27 @@ IMPORTANT: Analyze ALL images together. Return ONLY the JSON object. No explanat
       return res.status(400).json({ error: "Invalid status" });
     }
     
+    // Get current order to check previous status
+    const currentOrder = await storage.getOrder(orderId);
+    if (!currentOrder) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+    
+    const previousStatus = currentOrder.status;
     const order = await storage.updateOrderStatus(orderId, status);
+    
     if (order) {
+      // Send email notification if status changed
+      if (previousStatus !== status) {
+        try {
+          await sendOrderStatusEmail(order.customerEmail, order.customerName, order.orderNumber, status as OrderStatus);
+          console.log(`Status email sent to ${order.customerEmail} for order ${order.orderNumber}: ${status}`);
+        } catch (emailError) {
+          console.error("Failed to send status email:", emailError);
+          // Don't fail the request if email fails
+        }
+      }
+      
       const orderWithItems: OrderWithItems = {
         ...order,
         items: JSON.parse(order.items) as OrderItem[]
