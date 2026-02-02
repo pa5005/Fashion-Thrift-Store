@@ -8,13 +8,16 @@ import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { Sparkles, ChevronLeft, ChevronRight, User, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@shared/schema";
+
+type GenderFilter = "all" | "men" | "women";
 
 export default function AllPage() {
   const { t, language } = useLanguage();
   const { formatProductPrice } = useCurrency();
+  const [genderFilter, setGenderFilter] = useState<GenderFilter>("all");
   
   useDocumentTitle(
     language === "ar" ? "جميع المنتجات - أسد ستور" : "All Products - ASAD STORE",
@@ -31,19 +34,24 @@ export default function AllPage() {
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   }, [products]);
 
+  const genderFilteredProducts = useMemo(() => {
+    if (genderFilter === "all") return allProducts;
+    return allProducts.filter(p => p.category === genderFilter);
+  }, [allProducts, genderFilter]);
+
   const newArrivals = useMemo(() => {
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    return allProducts
+    return genderFilteredProducts
       .filter(p => (p.createdAt || 0) > sevenDaysAgo)
       .slice(0, 10);
-  }, [allProducts]);
+  }, [genderFilteredProducts]);
 
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>(allProducts);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>(genderFilteredProducts);
   const [scrollPosition, setScrollPosition] = useState(0);
 
   useEffect(() => {
-    setFilteredProducts(allProducts);
-  }, [allProducts]);
+    setFilteredProducts(genderFilteredProducts);
+  }, [genderFilteredProducts]);
 
   const scrollNewArrivals = (direction: 'left' | 'right') => {
     const container = document.getElementById('new-arrivals-scroll');
@@ -70,10 +78,49 @@ export default function AllPage() {
                 {language === "ar" ? "جميع المنتجات" : "All Products"}
               </h1>
               <p className="text-muted-foreground">
-                {filteredProducts.length} / {allProducts.length} {language === "ar" ? "منتج" : "products"}
+                {filteredProducts.length} / {genderFilteredProducts.length} {language === "ar" ? "منتج" : "products"}
               </p>
             </div>
           </div>
+        </div>
+
+        <div className="flex gap-3 mb-8 overflow-x-auto pb-2">
+          <Button
+            variant={genderFilter === "all" ? "default" : "outline"}
+            onClick={() => setGenderFilter("all")}
+            className="flex items-center gap-2"
+            data-testid="filter-all"
+          >
+            <Sparkles className="w-4 h-4" />
+            {language === "ar" ? "الكل" : "All"}
+            <Badge variant="secondary" className="ml-1">
+              {allProducts.length}
+            </Badge>
+          </Button>
+          <Button
+            variant={genderFilter === "men" ? "default" : "outline"}
+            onClick={() => setGenderFilter("men")}
+            className="flex items-center gap-2"
+            data-testid="filter-men"
+          >
+            <User className="w-4 h-4" />
+            {language === "ar" ? "رجالي" : "Men"}
+            <Badge variant="secondary" className="ml-1">
+              {allProducts.filter(p => p.category === "men").length}
+            </Badge>
+          </Button>
+          <Button
+            variant={genderFilter === "women" ? "default" : "outline"}
+            onClick={() => setGenderFilter("women")}
+            className="flex items-center gap-2"
+            data-testid="filter-women"
+          >
+            <Users className="w-4 h-4" />
+            {language === "ar" ? "نسائي" : "Women"}
+            <Badge variant="secondary" className="ml-1">
+              {allProducts.filter(p => p.category === "women").length}
+            </Badge>
+          </Button>
         </div>
 
         {newArrivals.length > 0 && (
@@ -159,8 +206,8 @@ export default function AllPage() {
         </div>
 
         <AdvancedFilter
-          products={allProducts}
-          categoryType="all"
+          products={genderFilteredProducts}
+          categoryType={genderFilter === "all" ? "all" : genderFilter}
           onFilteredProducts={setFilteredProducts}
         />
 
