@@ -928,7 +928,7 @@ Look at every image carefully and return ONLY a valid JSON object with these exa
   "color": "Choose the SINGLE most dominant/primary color. Must be ONE of: black, white, navy, gray, brown, beige, tan, cream, pink, red, burgundy, maroon, green, olive, teal, blue, light blue, dark blue, purple, lavender, orange, yellow, gold, silver, khaki. Use 'multicolor' ONLY if the item has 3+ distinct colors with no single dominant color",
   "category": "men or women (based on the style of the clothing)",
   "subCategory": "Choose ONE: pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories. For women: shirts = button-up/formal shirts with collar, blouses = casual/loose tops without collar",
-  "size": "READ the size label/tag in the images. Return EXACTLY what's written (e.g., M, L, XL, EUR XL, UK 12, 38). If no label visible, return empty string",
+  "size": "Read the size label and convert to ONE of these EXACT values: XS, S, M, L, XL, XXL, 3XL, 4XL, 28, 30, 32, 34, 36, 38, 40, 42, 44, EU 32, EU 34, EU 36, EU 38, EU 40, EU 42, EU 44, EU 46, EU 48, EU 50, UK 4, UK 6, UK 8, UK 10, UK 12, UK 14, UK 16, UK 18, UK 20, US 0, US 2, US 4, US 6, US 8, US 10, US 12, US 14, US 16. If no label or unclear, return empty string",
   "price": "Number between 1-10 (thrift store price in JOD)",
   "originalPrice": "Number between 15-40 (original retail price, must be higher than price)",
   "descriptionEn": "Detailed description in English (3-4 sentences)",
@@ -939,6 +939,7 @@ Look at every image carefully and return ONLY a valid JSON object with these exa
 }
 CRITICAL: 
 - Look at size labels in EVERY image - they are usually on the collar, inside seam, or back of item
+- SIZE MUST be one of the exact values listed above - convert what you see to the closest match
 - Choose the SINGLE most dominant color, not multicolor unless truly mixed
 - Return ONLY valid JSON. No explanations, no markdown.`
           },
@@ -1014,9 +1015,23 @@ CRITICAL:
         validatedAnalysis.suggestedNameAr = analysis.suggestedNameAr;
       }
       
-      // Pass through size if detected from image labels
-      if (typeof analysis.size === "string" && analysis.size.trim() !== "") {
-        validatedAnalysis.size = analysis.size.trim();
+      // Validate size against allowed values
+      const validSizes = [
+        "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL",
+        "28", "30", "32", "34", "36", "38", "40", "42", "44",
+        "EU 32", "EU 34", "EU 36", "EU 38", "EU 40", "EU 42", "EU 44", "EU 46", "EU 48", "EU 50", "EU 52", "EU 54", "EU 56", "EU 58", "EU 60",
+        "UK 4", "UK 6", "UK 8", "UK 10", "UK 12", "UK 14", "UK 16", "UK 18", "UK 20", "UK 22", "UK 24",
+        "US 0", "US 2", "US 4", "US 6", "US 8", "US 10", "US 12", "US 14", "US 16", "US 18", "US 20",
+        "EU 35", "EU 36", "EU 37", "EU 39", "EU 41", "EU 43", "EU 45", "EU 47"
+      ];
+      const sizeInput = analysis.size as string | undefined;
+      if (typeof sizeInput === "string" && sizeInput.trim() !== "") {
+        const sizeValue = sizeInput.trim().toUpperCase();
+        // Check for exact match or close match
+        const matchedSize = validSizes.find(s => s.toUpperCase() === sizeValue || s === sizeInput.trim());
+        if (matchedSize) {
+          validatedAnalysis.size = matchedSize;
+        }
       }
       
       // Pass through price (1-10 JOD range)
