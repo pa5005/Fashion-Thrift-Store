@@ -251,8 +251,10 @@ function ProductForm({
       const response = await apiRequest("POST", "/api/analyze-images", { imageUrls: allImages });
       const analysis = await response.json();
       
-      console.log("AI Analysis received:", analysis);
+      console.log("AI Analysis received:", JSON.stringify(analysis));
       console.log("Current category:", data.category);
+      console.log("validColorHexes:", validColorHexes);
+      console.log("analysis.colorHex:", analysis.colorHex, "isValid:", validColorHexes.includes(analysis.colorHex));
       
       let fieldsApplied = 0;
       
@@ -277,9 +279,12 @@ function ProductForm({
       }
       
       const validSubs = validSubCategoriesMap[appliedCategory] || [];
+      console.log("appliedCategory:", appliedCategory, "validSubs:", validSubs);
+      console.log("analysis.subCategory:", analysis.subCategory, "isValid:", validSubs.includes(analysis.subCategory));
       if (analysis.subCategory && validSubs.includes(analysis.subCategory)) {
         onChange("subCategory", analysis.subCategory);
         fieldsApplied++;
+        console.log("SubCategory applied:", analysis.subCategory);
       }
       
       if (analysis.condition && validConditions.includes(analysis.condition)) {
@@ -288,9 +293,11 @@ function ProductForm({
       }
       
       // Apply size if detected from image labels
+      console.log("analysis.size:", analysis.size);
       if (analysis.size && typeof analysis.size === "string" && analysis.size.trim() !== "") {
         onChange("size", analysis.size.trim());
         fieldsApplied++;
+        console.log("Size applied:", analysis.size.trim());
       }
       
       // Apply price (1-10 JOD range for thrift store)
