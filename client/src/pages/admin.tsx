@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product, InsertProduct, SubCategory, Order, OrderStatus, OrderWithItems, OrderItem } from "@shared/schema";
+import { AdminSizeInput, getEquivalentSizes } from "@/components/SmartSizeSystem";
 
 const subCategoriesByCategory = {
   men: ["pants", "tshirts", "shirts", "jackets"],
@@ -599,67 +600,13 @@ function ProductForm({
     </div>
 
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div className="space-y-2">
-        <Label>{language === "ar" ? "نوع المقاس" : "Size Type"}</Label>
-        <Select 
-          value={data.size?.startsWith("EU ") ? (data.size?.includes("35") || data.size?.includes("36") || data.size?.includes("37") || data.size?.includes("38") || data.size?.includes("39") || data.size?.includes("40") || data.size?.includes("41") || data.size?.includes("42") || data.size?.includes("43") || data.size?.includes("44") || data.size?.includes("45") || data.size?.includes("46") || data.size?.includes("47") || data.size?.includes("48") ? "shoes" : "eu") : data.size?.startsWith("UK ") ? (data.size?.includes(".") ? "shoes" : "uk") : data.size?.startsWith("US ") ? "us" : "standard"}
-          onValueChange={v => {
-            const firstSize = getSizesByType(v)[0];
-            onChange("size", firstSize);
-          }}
-        >
-          <SelectTrigger data-testid="select-size-type">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {sizeTypes.map(type => (
-              <SelectItem key={type.value} value={type.value}>
-                {language === "ar" ? type.labelAr : type.labelEn}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-2">
-        <Label>{t.common.size}</Label>
-        <Select value={data.size} onValueChange={v => onChange("size", v)}>
-          <SelectTrigger data-testid="select-size">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {/* Show sizes based on detected type */}
-            {data.size?.startsWith("EU ") && (data.size?.match(/EU (35|36|37|38|39|40|41|42|43|44|45|46|47|48)$/) ? (
-              <>
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">EU</div>
-                {shoeSizesEU.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">UK</div>
-                {shoeSizesUK.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">US</div>
-                {shoeSizesUS.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-              </>
-            ) : euClothingSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>))}
-            {data.size?.startsWith("UK ") && (data.size?.includes(".") ? (
-              <>
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">EU</div>
-                {shoeSizesEU.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">UK</div>
-                {shoeSizesUK.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">US</div>
-                {shoeSizesUS.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-              </>
-            ) : ukClothingSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>))}
-            {data.size?.startsWith("US ") && usClothingSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-            {!data.size?.startsWith("EU ") && !data.size?.startsWith("UK ") && !data.size?.startsWith("US ") && (
-              <>
-                {standardSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">
-                  {language === "ar" ? "أرقام" : "Numbers"}
-                </div>
-                {numberSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
-              </>
-            )}
-          </SelectContent>
-        </Select>
+      <div className="col-span-2">
+        <AdminSizeInput
+          value={data.size}
+          category={data.category}
+          onChange={(size) => onChange("size", size)}
+          language={language}
+        />
       </div>
       <div className="space-y-2">
         <Label>{t.common.color}</Label>
@@ -726,41 +673,52 @@ function ProductForm({
       <div className="space-y-2">
         <Label>{language === "ar" ? "الأحجام المتوفرة" : "Available Sizes"}</Label>
         <p className="text-xs text-muted-foreground">
-          {language === "ar" ? "اضغط لتحديد الأحجام المتوفرة لهذا المنتج (نفس نوع المقاس المحدد أعلاه)" : "Click to select available sizes for this product (same size type as selected above)"}
+          {language === "ar" ? "اضغط لتحديد الأحجام المتوفرة لهذا المنتج" : "Click to select available sizes for this product"}
         </p>
         
-        <div className="flex flex-wrap gap-2">
-          {/* Show sizes based on the main size type */}
-          {(() => {
-            const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
-            const sizeType = data.size?.startsWith("EU ") ? (shoeSizesEU.includes(data.size) ? "shoes" : "eu") 
-              : data.size?.startsWith("UK ") ? (data.size?.includes(".") ? "shoes" : "uk") 
-              : data.size?.startsWith("US ") ? "us" 
-              : "standard";
-            const availableSizesForType = getSizesByType(sizeType);
-            
-            return availableSizesForType.map(size => {
-              const isSelected = selectedSizes.includes(size);
-              return (
-                <Button
-                  key={size}
-                  type="button"
-                  variant={isSelected ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => {
-                    const newSizes = isSelected 
-                      ? selectedSizes.filter(s => s !== size)
-                      : [...selectedSizes, size];
-                    onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
-                  }}
-                  data-testid={`button-size-${size}`}
-                >
-                  {size}
-                </Button>
-              );
-            });
-          })()}
-        </div>
+        {/* Quick size selection - same as AdminSizeInput */}
+        {(() => {
+          const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+          const toggleSize = (size: string) => {
+            const newSizes = selectedSizes.includes(size) 
+              ? selectedSizes.filter(s => s !== size)
+              : [...selectedSizes, size];
+            onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
+          };
+          
+          return (
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-1">
+                {standardSizes.map(size => (
+                  <Button
+                    key={size}
+                    type="button"
+                    variant={selectedSizes.includes(size) ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => toggleSize(size)}
+                  >
+                    {size}
+                  </Button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {numberSizes.map(size => (
+                  <Button
+                    key={size}
+                    type="button"
+                    variant={selectedSizes.includes(size) ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => toggleSize(size)}
+                  >
+                    {size}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       <div className="space-y-2">

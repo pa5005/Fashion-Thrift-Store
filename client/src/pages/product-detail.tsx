@@ -23,8 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { trackViewContent } from "@/lib/facebook-pixel";
-import { SizeGuide } from "@/components/SizeGuide";
-import { getSizeDisplayInfo } from "@/lib/sizeGuide";
+import { SmartSizeDisplay } from "@/components/SmartSizeSystem";
 import type { Product } from "@shared/schema";
 
 const conditionColors = {
@@ -323,32 +322,7 @@ export default function ProductDetail() {
 
             <Card className="mb-4 sm:mb-6 border-card-border">
               <CardContent className="p-3 sm:p-4 grid grid-cols-2 gap-3 sm:gap-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <p className="text-sm text-muted-foreground">{t.common.size}</p>
-                    <SizeGuide />
-                  </div>
-                  {(() => {
-                    const sizeInfo = getSizeDisplayInfo(product.size, product.category);
-                    return (
-                      <div className="space-y-1">
-                        <Badge variant="secondary" className="text-base">
-                          {product.size}
-                        </Badge>
-                        {sizeInfo.equivalents.length > 0 && (
-                          <p className="text-xs text-muted-foreground">
-                            {language === "ar" ? "يناسب أيضاً:" : "Also fits:"} {sizeInfo.equivalents.join(" / ")}
-                          </p>
-                        )}
-                        {sizeInfo.measurements && (
-                          <p className="text-xs text-muted-foreground">
-                            {sizeInfo.measurements}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>
+                <SmartSizeDisplay size={product.size} category={product.category} />
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">{t.common.color}</p>
                   <div className="flex items-center gap-2">

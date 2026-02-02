@@ -23,6 +23,7 @@ ASAD STORE is a bilingual (Arabic/English) e-commerce web application for sellin
 - **Multi-Image Products**: Products support multiple images with gallery view, thumbnails, and navigation arrows on product detail pages
 - **AI Multi-Image Analysis**: When adding products, admins can upload multiple images and analyze them together with AI to auto-fill brand, color (25+ color options), category, description, and more using OpenAI GPT-4 Vision
 - **AVIF Image Conversion**: All uploaded product images are automatically converted to AVIF format for optimal compression and quality
+- **Smart Size System**: Intelligent size parsing that auto-detects format (M, EU 40, UK 12, etc.) and shows all equivalents. Includes size calculator where customers enter body measurements (bust/waist/hips for clothing, foot length for shoes) to get personalized size recommendations
 
 ## User Preferences
 
