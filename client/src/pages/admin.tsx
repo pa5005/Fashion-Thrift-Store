@@ -278,9 +278,13 @@ function ProductForm({
       }
       
       const validSubs = validSubCategoriesMap[appliedCategory] || [];
+      console.log("AI subCategory:", analysis.subCategory, "appliedCategory:", appliedCategory, "validSubs:", validSubs);
       if (analysis.subCategory && validSubs.includes(analysis.subCategory)) {
         updates.subCategory = analysis.subCategory;
         fieldsApplied++;
+        console.log("SubCategory applied:", analysis.subCategory);
+      } else {
+        console.log("SubCategory NOT applied - validation failed");
       }
       
       if (analysis.condition && validConditions.includes(analysis.condition)) {
@@ -330,6 +334,7 @@ function ProductForm({
       }
       
       // Apply all updates at once using the batch update function
+      console.log("Applying batch updates:", updates);
       onBatchUpdate(updates);
 
       if (fieldsApplied > 0) {
@@ -1063,7 +1068,12 @@ export default function AdminPage() {
   
   // Batch update function for AI analysis (applies all changes at once, no auto-reset)
   const handleFormBatchUpdate = (updates: Partial<InsertProduct>) => {
-    setFormData(prev => ({ ...prev, ...updates }));
+    console.log("handleFormBatchUpdate called with:", updates);
+    setFormData(prev => {
+      const newData = { ...prev, ...updates };
+      console.log("New formData after batch update:", newData);
+      return newData;
+    });
   };
   
   const handleEditFormBatchUpdate = (updates: Partial<InsertProduct>) => {
