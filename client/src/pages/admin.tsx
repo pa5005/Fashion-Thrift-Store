@@ -579,9 +579,13 @@ function ProductForm({
       )}
       <div className="space-y-2">
         <Label>{t.admin.subCategory}</Label>
-        <Select value={data.subCategory} onValueChange={v => onChange("subCategory", v)}>
+        <Select 
+          key={`${data.category}-${data.subCategory}`}
+          value={data.subCategory} 
+          onValueChange={v => onChange("subCategory", v)}
+        >
           <SelectTrigger data-testid="select-subcategory">
-            <SelectValue />
+            <SelectValue placeholder={language === "ar" ? "اختر القسم الفرعي" : "Select subcategory"} />
           </SelectTrigger>
           <SelectContent>
             {subCategoriesByCategory[data.category as keyof typeof subCategoriesByCategory].map(sub => (
