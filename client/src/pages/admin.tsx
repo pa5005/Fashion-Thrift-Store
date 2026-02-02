@@ -251,6 +251,9 @@ function ProductForm({
       const response = await apiRequest("POST", "/api/analyze-images", { imageUrls: allImages });
       const analysis = await response.json();
       
+      console.log("AI Analysis received:", analysis);
+      console.log("Current category:", data.category);
+      
       let fieldsApplied = 0;
       
       if (analysis.brand && typeof analysis.brand === "string") {

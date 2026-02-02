@@ -862,24 +862,26 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
         "grey": { hex: "#808080", ar: "رمادي" },
         "brown": { hex: "#8B4513", ar: "بني" },
         "beige": { hex: "#F5DEB3", ar: "بيج" },
-        "tan": { hex: "#D2B48C", ar: "بيج غامق" },
-        "cream": { hex: "#FFFDD0", ar: "كريمي" },
+        "tan": { hex: "#DEB887", ar: "بني رملي" },
+        "cream": { hex: "#FFE4C4", ar: "كريمي" },
         "pink": { hex: "#FF69B4", ar: "وردي" },
         "red": { hex: "#FF0000", ar: "أحمر" },
-        "burgundy": { hex: "#800020", ar: "خمري" },
-        "maroon": { hex: "#800000", ar: "ماروني" },
+        "burgundy": { hex: "#8B0000", ar: "خمري" },
+        "maroon": { hex: "#800000", ar: "كستنائي" },
         "green": { hex: "#008000", ar: "أخضر" },
-        "olive": { hex: "#556B2F", ar: "زيتي" },
+        "olive": { hex: "#BDB76B", ar: "زيتوني" },
         "teal": { hex: "#008080", ar: "تيل" },
         "blue": { hex: "#0000FF", ar: "أزرق" },
         "light blue": { hex: "#87CEEB", ar: "أزرق فاتح" },
+        "dark blue": { hex: "#00008B", ar: "أزرق داكن" },
         "purple": { hex: "#800080", ar: "بنفسجي" },
         "lavender": { hex: "#E6E6FA", ar: "لافندر" },
         "orange": { hex: "#FFA500", ar: "برتقالي" },
         "yellow": { hex: "#FFFF00", ar: "أصفر" },
         "gold": { hex: "#FFD700", ar: "ذهبي" },
         "silver": { hex: "#C0C0C0", ar: "فضي" },
-        "multicolor": { hex: "#FF69B4", ar: "متعدد الألوان" },
+        "khaki": { hex: "#F0E68C", ar: "كاكي" },
+        "multicolor": { hex: "#MULTI", ar: "متعدد الألوان" },
       };
 
       // Convert AVIF images to base64 PNG for OpenAI compatibility
@@ -923,19 +925,22 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
 Look at every image carefully and return ONLY a valid JSON object with these exact keys:
 {
   "brand": "Brand name if visible in ANY image, otherwise empty string",
-  "color": "Primary/dominant color in lowercase English (e.g., black, white, navy, gray, brown, beige, pink, red, green, blue, yellow, purple, orange, multicolor)",
+  "color": "Choose the SINGLE most dominant/primary color. Must be ONE of: black, white, navy, gray, brown, beige, tan, cream, pink, red, burgundy, maroon, green, olive, teal, blue, light blue, dark blue, purple, lavender, orange, yellow, gold, silver, khaki. Use 'multicolor' ONLY if the item has 3+ distinct colors with no single dominant color",
   "category": "men or women (based on the style of the clothing)",
-  "subCategory": "Choose ONE: pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories. For women: shirts means button-up/formal shirts, blouses means casual/loose tops",
-  "size": "Read the size from the label/tag in the images if visible. Return exactly as shown (e.g., M, L, XL, EU 40, UK 12, 38, etc.). If not visible, return empty string",
-  "price": "Random number between 1 and 10 (this is a thrift store, prices are low)",
-  "originalPrice": "Random number between 15 and 40 (original retail price, always higher than price)",
-  "descriptionEn": "Detailed description in English (3-4 sentences) based on ALL images",
-  "descriptionAr": "Detailed description in Arabic (3-4 sentences) based on ALL images",
+  "subCategory": "Choose ONE: pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories. For women: shirts = button-up/formal shirts with collar, blouses = casual/loose tops without collar",
+  "size": "READ the size label/tag in the images. Return EXACTLY what's written (e.g., M, L, XL, EUR XL, UK 12, 38). If no label visible, return empty string",
+  "price": "Number between 1-10 (thrift store price in JOD)",
+  "originalPrice": "Number between 15-40 (original retail price, must be higher than price)",
+  "descriptionEn": "Detailed description in English (3-4 sentences)",
+  "descriptionAr": "Detailed description in Arabic (3-4 sentences)",
   "suggestedNameEn": "Catchy product name in English",
   "suggestedNameAr": "Catchy product name in Arabic",
-  "condition": "excellent, good, or fair (based on visible wear in ANY image)"
+  "condition": "excellent, good, or fair (based on visible wear)"
 }
-IMPORTANT: Analyze ALL images together. Read size labels carefully. Return ONLY the JSON object. No explanations, no markdown, no extra text.`
+CRITICAL: 
+- Look at size labels in EVERY image - they are usually on the collar, inside seam, or back of item
+- Choose the SINGLE most dominant color, not multicolor unless truly mixed
+- Return ONLY valid JSON. No explanations, no markdown.`
           },
           {
             role: "user",
