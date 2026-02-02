@@ -24,10 +24,10 @@ import {
   Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
   LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2, Download,
   ShoppingCart, TrendingUp, Clock, Truck, CheckCircle2, XCircle, Eye, BarChart3, DollarSign, MapPin, Calendar, Sparkles,
-  Search, ChevronsLeft, ChevronsRight, Filter
+  Search, ChevronsLeft, ChevronsRight, Filter, ExternalLink
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Product, InsertProduct, SubCategory, Order, OrderStatus } from "@shared/schema";
+import type { Product, InsertProduct, SubCategory, Order, OrderStatus, OrderWithItems, OrderItem } from "@shared/schema";
 
 const subCategoriesByCategory = {
   men: ["pants", "tshirts", "shirts", "jackets"],
@@ -1255,7 +1255,7 @@ const DashboardContent = () => (
   };
 
   const OrdersContent = () => {
-    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    const [selectedOrder, setSelectedOrder] = useState<OrderWithItems | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>("all");
 
     const statusCounts = {
@@ -1482,7 +1482,13 @@ const DashboardContent = () => (
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => setSelectedOrder(order)}
+                                onClick={() => {
+                                  const parsedOrder: OrderWithItems = {
+                                    ...order,
+                                    items: typeof order.items === 'string' ? JSON.parse(order.items) : order.items
+                                  };
+                                  setSelectedOrder(parsedOrder);
+                                }}
                                 data-testid={`button-view-order-${order.id}`}
                               >
                                 <Eye className="w-4 h-4" />
@@ -1631,7 +1637,15 @@ const DashboardContent = () => (
                       <div className="space-y-3">
                         {selectedOrder.items.map((item, idx) => (
                           <div key={idx} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                            <span className="font-medium">{language === "ar" ? item.nameAr : item.name}</span>
+                            <a 
+                              href={`/product/${item.id}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="font-medium text-primary hover:underline flex items-center gap-1"
+                            >
+                              {language === "ar" ? item.nameAr : item.name}
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
                             <span className="font-semibold">{formatCurrency(item.price)}</span>
                           </div>
                         ))}
