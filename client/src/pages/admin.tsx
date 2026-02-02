@@ -37,58 +37,17 @@ const subCategoriesByCategory = {
 };
 
 // Clothing size systems
+// Only letter sizes are used (AI converts numeric to letters)
 const sizeTypes = [
-  { value: "standard", labelAr: "قياسي (S/M/L)", labelEn: "Standard (S/M/L)" },
-  { value: "eu", labelAr: "أوروبي (EU)", labelEn: "European (EU)" },
-  { value: "uk", labelAr: "بريطاني (UK)", labelEn: "UK Sizes" },
-  { value: "us", labelAr: "أمريكي (US)", labelEn: "US Sizes" },
-  { value: "shoes", labelAr: "أحذية", labelEn: "Shoes" },
+  { value: "standard", labelAr: "المقاسات", labelEn: "Sizes" },
 ];
 
 // Standard letter sizes
+// Letter sizes only (AI converts numeric sizes to letters)
 const standardSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
 
-// Number sizes (for pants, etc.)
-const numberSizes = ["28", "30", "32", "34", "36", "38", "40", "42", "44"];
-
-// EU sizes for clothing
-const euClothingSizes = ["EU 32", "EU 34", "EU 36", "EU 38", "EU 40", "EU 42", "EU 44", "EU 46", "EU 48", "EU 50", "EU 52", "EU 54", "EU 56", "EU 58", "EU 60"];
-
-// UK sizes for clothing
-const ukClothingSizes = ["UK 4", "UK 6", "UK 8", "UK 10", "UK 12", "UK 14", "UK 16", "UK 18", "UK 20", "UK 22", "UK 24"];
-
-// US sizes for clothing
-const usClothingSizes = ["US 0", "US 2", "US 4", "US 6", "US 8", "US 10", "US 12", "US 14", "US 16", "US 18", "US 20"];
-
-// Shoe sizes - EU standard (most common in Middle East)
-const shoeSizesEU = ["EU 35", "EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44", "EU 45", "EU 46", "EU 47", "EU 48"];
-
-// Shoe sizes - UK
-const shoeSizesUK = ["UK 2", "UK 2.5", "UK 3", "UK 3.5", "UK 4", "UK 4.5", "UK 5", "UK 5.5", "UK 6", "UK 6.5", "UK 7", "UK 7.5", "UK 8", "UK 8.5", "UK 9", "UK 9.5", "UK 10", "UK 10.5", "UK 11", "UK 12", "UK 13"];
-
-// Shoe sizes - US
-const shoeSizesUS = ["US 4", "US 4.5", "US 5", "US 5.5", "US 6", "US 6.5", "US 7", "US 7.5", "US 8", "US 8.5", "US 9", "US 9.5", "US 10", "US 10.5", "US 11", "US 11.5", "US 12", "US 13", "US 14"];
-
-// Helper function to get sizes based on size type
-const getSizesByType = (sizeType: string): string[] => {
-  switch (sizeType) {
-    case "standard":
-      return [...standardSizes, ...numberSizes];
-    case "eu":
-      return euClothingSizes;
-    case "uk":
-      return ukClothingSizes;
-    case "us":
-      return usClothingSizes;
-    case "shoes":
-      return [...shoeSizesEU, ...shoeSizesUK, ...shoeSizesUS];
-    default:
-      return [...standardSizes, ...numberSizes];
-  }
-};
-
-// Combined sizes for filtering and display
-const sizes = [...standardSizes, ...numberSizes, ...euClothingSizes, ...ukClothingSizes, ...usClothingSizes, ...shoeSizesEU, ...shoeSizesUK, ...shoeSizesUS];
+// Combined sizes for filtering and display (letter sizes only)
+const sizes = [...standardSizes];
 const conditions = ["excellent", "good", "fair"] as const;
 const colors = [
   { value: "#000000", labelAr: "أسود", labelEn: "Black" },
@@ -723,35 +682,20 @@ function ProductForm({
           };
           
           return (
-            <div className="space-y-2">
-              <div className="flex flex-wrap gap-1">
-                {standardSizes.map(size => (
-                  <Button
-                    key={size}
-                    type="button"
-                    variant={selectedSizes.includes(size) ? "default" : "outline"}
-                    size="sm"
-                    className="h-7 px-2 text-xs"
-                    onClick={() => toggleSize(size)}
-                  >
-                    {size}
-                  </Button>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {numberSizes.map(size => (
-                  <Button
-                    key={size}
-                    type="button"
-                    variant={selectedSizes.includes(size) ? "default" : "outline"}
-                    size="sm"
-                    className="h-7 px-2 text-xs"
-                    onClick={() => toggleSize(size)}
-                  >
-                    {size}
-                  </Button>
-                ))}
-              </div>
+            <div className="flex flex-wrap gap-1">
+              {standardSizes.map(size => (
+                <Button
+                  key={size}
+                  type="button"
+                  variant={selectedSizes.includes(size) ? "default" : "outline"}
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => toggleSize(size)}
+                  data-testid={`button-size-${size}`}
+                >
+                  {size}
+                </Button>
+              ))}
             </div>
           );
         })()}
@@ -759,38 +703,63 @@ function ProductForm({
 
       <div className="space-y-2">
         <Label>{language === "ar" ? "الألوان المتوفرة" : "Available Colors"}</Label>
-        <p className="text-xs text-muted-foreground">
-          {language === "ar" ? "اضغط لتحديد الألوان المتوفرة لهذا المنتج" : "Click to select available colors for this product"}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {colors.map(color => {
+        <Select
+          value=""
+          onValueChange={(colorValue) => {
             const selectedColors: Array<{hex: string; ar: string; en: string}> = data.availableColors ? JSON.parse(data.availableColors) : [];
-            const isSelected = selectedColors.some(c => c.hex === color.value);
-            return (
-              <Button
-                key={color.value}
-                type="button"
-                variant={isSelected ? "default" : "outline"}
-                size="sm"
-                className="gap-2"
-                onClick={() => {
-                  const colorObj = { hex: color.value, ar: color.labelAr, en: color.labelEn };
-                  const newColors = isSelected 
-                    ? selectedColors.filter(c => c.hex !== color.value)
-                    : [...selectedColors, colorObj];
-                  onChange("availableColors", newColors.length > 0 ? JSON.stringify(newColors) : null);
-                }}
-                data-testid={`button-color-${color.value}`}
-              >
-                <div 
-                  className="w-4 h-4 rounded-full border" 
-                  style={{ backgroundColor: color.value === "#MULTI" ? "linear-gradient(45deg, red, blue, green)" : color.value }}
-                />
-                {language === "ar" ? color.labelAr : color.labelEn}
-              </Button>
-            );
-          })}
-        </div>
+            const colorObj = colors.find(c => c.value === colorValue);
+            if (!colorObj) return;
+            const isSelected = selectedColors.some(c => c.hex === colorValue);
+            const newColorObj = { hex: colorValue, ar: colorObj.labelAr, en: colorObj.labelEn };
+            const newColors = isSelected 
+              ? selectedColors.filter(c => c.hex !== colorValue)
+              : [...selectedColors, newColorObj];
+            onChange("availableColors", newColors.length > 0 ? JSON.stringify(newColors) : null);
+          }}
+        >
+          <SelectTrigger data-testid="select-available-colors">
+            <SelectValue placeholder={language === "ar" ? "اختر الألوان..." : "Select colors..."} />
+          </SelectTrigger>
+          <SelectContent className="max-h-60">
+            {colors.map(color => {
+              const selectedColors: Array<{hex: string; ar: string; en: string}> = data.availableColors ? JSON.parse(data.availableColors) : [];
+              const isSelected = selectedColors.some(c => c.hex === color.value);
+              return (
+                <SelectItem key={color.value} value={color.value}>
+                  <div className="flex items-center gap-2">
+                    <div className={cn("w-4 h-4 rounded-full border", isSelected && "ring-2 ring-primary")} style={{ backgroundColor: color.value }} />
+                    {language === "ar" ? color.labelAr : color.labelEn}
+                    {isSelected && <span className="text-primary">✓</span>}
+                  </div>
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
+        {data.availableColors && JSON.parse(data.availableColors).length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-2">
+            {(JSON.parse(data.availableColors) as Array<{hex: string; ar: string; en: string}>).map((c) => (
+              <Badge key={c.hex} variant="secondary" className="gap-1 pe-1">
+                <div className="w-3 h-3 rounded-full border" style={{ backgroundColor: c.hex }} />
+                {language === "ar" ? c.ar : c.en}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="ms-1"
+                  onClick={() => {
+                    const selectedColors: Array<{hex: string; ar: string; en: string}> = JSON.parse(data.availableColors || "[]");
+                    const newColors = selectedColors.filter(col => col.hex !== c.hex);
+                    onChange("availableColors", newColors.length > 0 ? JSON.stringify(newColors) : null);
+                  }}
+                  data-testid={`button-remove-color-${c.hex.replace("#", "")}`}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
     </div>
 
