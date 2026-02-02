@@ -35,7 +35,28 @@ const subCategoriesByCategory = {
   free: ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "khaleeji", "accessories"],
 };
 
-const sizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "28", "30", "32", "34", "36", "38", "40", "42", "44"];
+// Standard letter/number sizes
+const standardSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "28", "30", "32", "34", "36", "38", "40", "42", "44"];
+
+// Women's UK sizes (UK 4-22)
+const womenUKSizes = ["UK 4", "UK 6", "UK 8", "UK 10", "UK 12", "UK 14", "UK 16", "UK 18", "UK 20", "UK 22"];
+
+// Women's EU sizes (EU 32-50)
+const womenEUSizes = ["EU 32", "EU 34", "EU 36", "EU 38", "EU 40", "EU 42", "EU 44", "EU 46", "EU 48", "EU 50"];
+
+// Men's EU sizes with letter equivalents
+const menEUSizes = [
+  { value: "EU 44-46", label: "EU 44-46 (S)" },
+  { value: "EU 48-50", label: "EU 48-50 (M)" },
+  { value: "EU 52-54", label: "EU 52-54 (L)" },
+  { value: "EU 56-58", label: "EU 56-58 (XL)" },
+  { value: "EU 60-62", label: "EU 60-62 (XXL)" },
+  { value: "EU 64-66", label: "EU 64-66 (XXXL)" },
+  { value: "EU 68-70", label: "EU 68-70 (XXXXL)" },
+];
+
+// Combined sizes for filtering and display
+const sizes = [...standardSizes, ...womenUKSizes, ...womenEUSizes, ...menEUSizes.map(s => s.value)];
 const conditions = ["excellent", "good", "fair"] as const;
 const colors = [
   { value: "#000000", labelAr: "أسود", labelEn: "Black" },
@@ -554,9 +575,49 @@ function ProductForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {sizes.map(size => (
+            {/* Standard sizes for all categories */}
+            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+              {language === "ar" ? "الأحجام القياسية" : "Standard Sizes"}
+            </div>
+            {standardSizes.map(size => (
               <SelectItem key={size} value={size}>{size}</SelectItem>
             ))}
+            
+            {/* Women's UK sizes - only for women and free categories */}
+            {(data.category === "women" || data.category === "free") && (
+              <>
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2 border-t">
+                  {language === "ar" ? "مقاسات UK للنساء" : "Women's UK Sizes"}
+                </div>
+                {womenUKSizes.map(size => (
+                  <SelectItem key={size} value={size}>{size}</SelectItem>
+                ))}
+              </>
+            )}
+            
+            {/* Women's EU sizes - only for women and free categories */}
+            {(data.category === "women" || data.category === "free") && (
+              <>
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2 border-t">
+                  {language === "ar" ? "مقاسات EU للنساء" : "Women's EU Sizes"}
+                </div>
+                {womenEUSizes.map(size => (
+                  <SelectItem key={size} value={size}>{size}</SelectItem>
+                ))}
+              </>
+            )}
+            
+            {/* Men's EU sizes - only for men and free categories */}
+            {(data.category === "men" || data.category === "free") && (
+              <>
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2 border-t">
+                  {language === "ar" ? "مقاسات EU للرجال" : "Men's EU Sizes"}
+                </div>
+                {menEUSizes.map(size => (
+                  <SelectItem key={size.value} value={size.value}>{size.label}</SelectItem>
+                ))}
+              </>
+            )}
           </SelectContent>
         </Select>
       </div>
@@ -627,29 +688,132 @@ function ProductForm({
         <p className="text-xs text-muted-foreground">
           {language === "ar" ? "اضغط لتحديد الأحجام المتوفرة لهذا المنتج" : "Click to select available sizes for this product"}
         </p>
-        <div className="flex flex-wrap gap-2">
-          {sizes.map(size => {
-            const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
-            const isSelected = selectedSizes.includes(size);
-            return (
-              <Button
-                key={size}
-                type="button"
-                variant={isSelected ? "default" : "outline"}
-                size="sm"
-                onClick={() => {
-                  const newSizes = isSelected 
-                    ? selectedSizes.filter(s => s !== size)
-                    : [...selectedSizes, size];
-                  onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
-                }}
-                data-testid={`button-size-${size}`}
-              >
-                {size}
-              </Button>
-            );
-          })}
+        
+        {/* Standard sizes for all categories */}
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">
+            {language === "ar" ? "الأحجام القياسية" : "Standard Sizes"}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {standardSizes.map(size => {
+              const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+              const isSelected = selectedSizes.includes(size);
+              return (
+                <Button
+                  key={size}
+                  type="button"
+                  variant={isSelected ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    const newSizes = isSelected 
+                      ? selectedSizes.filter(s => s !== size)
+                      : [...selectedSizes, size];
+                    onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
+                  }}
+                  data-testid={`button-size-${size}`}
+                >
+                  {size}
+                </Button>
+              );
+            })}
+          </div>
         </div>
+        
+        {/* Women's UK sizes */}
+        {(data.category === "women" || data.category === "free") && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">
+              {language === "ar" ? "مقاسات UK للنساء" : "Women's UK Sizes"}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {womenUKSizes.map(size => {
+                const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+                const isSelected = selectedSizes.includes(size);
+                return (
+                  <Button
+                    key={size}
+                    type="button"
+                    variant={isSelected ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => {
+                      const newSizes = isSelected 
+                        ? selectedSizes.filter(s => s !== size)
+                        : [...selectedSizes, size];
+                      onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
+                    }}
+                    data-testid={`button-size-uk-${size}`}
+                  >
+                    {size}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        
+        {/* Women's EU sizes */}
+        {(data.category === "women" || data.category === "free") && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">
+              {language === "ar" ? "مقاسات EU للنساء" : "Women's EU Sizes"}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {womenEUSizes.map(size => {
+                const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+                const isSelected = selectedSizes.includes(size);
+                return (
+                  <Button
+                    key={size}
+                    type="button"
+                    variant={isSelected ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => {
+                      const newSizes = isSelected 
+                        ? selectedSizes.filter(s => s !== size)
+                        : [...selectedSizes, size];
+                      onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
+                    }}
+                    data-testid={`button-size-eu-${size}`}
+                  >
+                    {size}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        
+        {/* Men's EU sizes */}
+        {(data.category === "men" || data.category === "free") && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">
+              {language === "ar" ? "مقاسات EU للرجال" : "Men's EU Sizes"}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {menEUSizes.map(size => {
+                const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+                const isSelected = selectedSizes.includes(size.value);
+                return (
+                  <Button
+                    key={size.value}
+                    type="button"
+                    variant={isSelected ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => {
+                      const newSizes = isSelected 
+                        ? selectedSizes.filter(s => s !== size.value)
+                        : [...selectedSizes, size.value];
+                      onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
+                    }}
+                    data-testid={`button-size-men-eu-${size.value}`}
+                  >
+                    {size.label}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="space-y-2">
