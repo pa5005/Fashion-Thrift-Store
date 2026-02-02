@@ -202,6 +202,7 @@ interface FreeCode {
 interface ProductFormProps {
   data: Omit<InsertProduct, "id"> | Product;
   onChange: (field: keyof InsertProduct, value: unknown) => void;
+  onBatchUpdate: (updates: Partial<InsertProduct>) => void;
   onSubmit: () => void;
   isSubmitting: boolean;
   submitLabel: string;
@@ -213,6 +214,7 @@ interface ProductFormProps {
 function ProductForm({ 
   data, 
   onChange, 
+  onBatchUpdate,
   onSubmit, 
   isSubmitting,
   submitLabel,
@@ -251,60 +253,52 @@ function ProductForm({
       const response = await apiRequest("POST", "/api/analyze-images", { imageUrls: allImages });
       const analysis = await response.json();
       
-      console.log("AI Analysis received:", JSON.stringify(analysis));
-      console.log("Current category:", data.category);
-      console.log("validColorHexes:", validColorHexes);
-      console.log("analysis.colorHex:", analysis.colorHex, "isValid:", validColorHexes.includes(analysis.colorHex));
-      
+      // Build all updates first, then apply them all at once to avoid state batching issues
+      const updates: Partial<InsertProduct> = {};
       let fieldsApplied = 0;
       
       if (analysis.brand && typeof analysis.brand === "string") {
-        onChange("brand", analysis.brand);
+        updates.brand = analysis.brand;
         fieldsApplied++;
       }
       
       let appliedCategory = data.category;
       if (analysis.category && validCategories.includes(analysis.category)) {
-        onChange("category", analysis.category);
+        updates.category = analysis.category;
         appliedCategory = analysis.category;
         fieldsApplied++;
       }
       
       if (analysis.colorHex && validColorHexes.includes(analysis.colorHex)) {
-        onChange("color", analysis.colorHex);
+        updates.color = analysis.colorHex;
         fieldsApplied++;
       }
       if (analysis.colorAr) {
-        onChange("colorAr", analysis.colorAr);
+        updates.colorAr = analysis.colorAr;
       }
       
       const validSubs = validSubCategoriesMap[appliedCategory] || [];
-      console.log("appliedCategory:", appliedCategory, "validSubs:", validSubs);
-      console.log("analysis.subCategory:", analysis.subCategory, "isValid:", validSubs.includes(analysis.subCategory));
       if (analysis.subCategory && validSubs.includes(analysis.subCategory)) {
-        onChange("subCategory", analysis.subCategory);
+        updates.subCategory = analysis.subCategory;
         fieldsApplied++;
-        console.log("SubCategory applied:", analysis.subCategory);
       }
       
       if (analysis.condition && validConditions.includes(analysis.condition)) {
-        onChange("condition", analysis.condition);
+        updates.condition = analysis.condition;
         fieldsApplied++;
       }
       
       // Apply size if detected from image labels
-      console.log("analysis.size:", analysis.size);
       if (analysis.size && typeof analysis.size === "string" && analysis.size.trim() !== "") {
-        onChange("size", analysis.size.trim());
+        updates.size = analysis.size.trim();
         fieldsApplied++;
-        console.log("Size applied:", analysis.size.trim());
       }
       
       // Apply price (1-10 JOD range for thrift store)
       if (analysis.price) {
         const price = typeof analysis.price === "number" ? analysis.price : parseInt(analysis.price);
         if (!isNaN(price) && price >= 1 && price <= 10) {
-          onChange("price", price);
+          updates.price = price;
           fieldsApplied++;
         }
       }
@@ -313,27 +307,30 @@ function ProductForm({
       if (analysis.originalPrice) {
         const originalPrice = typeof analysis.originalPrice === "number" ? analysis.originalPrice : parseInt(analysis.originalPrice);
         if (!isNaN(originalPrice) && originalPrice > 10) {
-          onChange("originalPrice", originalPrice);
+          updates.originalPrice = originalPrice;
           fieldsApplied++;
         }
       }
       
       if (analysis.descriptionEn) {
-        onChange("description", analysis.descriptionEn);
+        updates.description = analysis.descriptionEn;
         fieldsApplied++;
       }
       if (analysis.descriptionAr) {
-        onChange("descriptionAr", analysis.descriptionAr);
+        updates.descriptionAr = analysis.descriptionAr;
         fieldsApplied++;
       }
       if (analysis.suggestedNameEn) {
-        onChange("name", analysis.suggestedNameEn);
+        updates.name = analysis.suggestedNameEn;
         fieldsApplied++;
       }
       if (analysis.suggestedNameAr) {
-        onChange("nameAr", analysis.suggestedNameAr);
+        updates.nameAr = analysis.suggestedNameAr;
         fieldsApplied++;
       }
+      
+      // Apply all updates at once using the batch update function
+      onBatchUpdate(updates);
 
       if (fieldsApplied > 0) {
         toast({ 
@@ -1062,6 +1059,16 @@ export default function AdminPage() {
       }
       return updated;
     });
+  };
+  
+  // Batch update function for AI analysis (applies all changes at once, no auto-reset)
+  const handleFormBatchUpdate = (updates: Partial<InsertProduct>) => {
+    setFormData(prev => ({ ...prev, ...updates }));
+  };
+  
+  const handleEditFormBatchUpdate = (updates: Partial<InsertProduct>) => {
+    if (!editingProduct) return;
+    setEditingProduct(prev => prev ? { ...prev, ...updates } : prev);
   };
 
   const handleLogout = async () => {
@@ -2174,6 +2181,7 @@ const DashboardContent = () => (
             <ProductForm
               data={formData}
               onChange={handleFormChange}
+              onBatchUpdate={handleFormBatchUpdate}
               onSubmit={() => addMutation.mutate(formData)}
               isSubmitting={addMutation.isPending}
               submitLabel={t.common.add}
@@ -2327,6 +2335,7 @@ const DashboardContent = () => (
                                 <ProductForm
                                   data={editingProduct}
                                   onChange={handleEditFormChange}
+                                  onBatchUpdate={handleEditFormBatchUpdate}
                                   onSubmit={() => updateMutation.mutate(editingProduct)}
                                   isSubmitting={updateMutation.isPending}
                                   submitLabel={t.common.save}
