@@ -35,28 +35,59 @@ const subCategoriesByCategory = {
   free: ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "khaleeji", "accessories"],
 };
 
-// Standard letter/number sizes
-const standardSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "28", "30", "32", "34", "36", "38", "40", "42", "44"];
-
-// Women's UK sizes (UK 4-22)
-const womenUKSizes = ["UK 4", "UK 6", "UK 8", "UK 10", "UK 12", "UK 14", "UK 16", "UK 18", "UK 20", "UK 22"];
-
-// Women's EU sizes (EU 32-50)
-const womenEUSizes = ["EU 32", "EU 34", "EU 36", "EU 38", "EU 40", "EU 42", "EU 44", "EU 46", "EU 48", "EU 50"];
-
-// Men's EU sizes with letter equivalents
-const menEUSizes = [
-  { value: "EU 44-46", label: "EU 44-46 (S)" },
-  { value: "EU 48-50", label: "EU 48-50 (M)" },
-  { value: "EU 52-54", label: "EU 52-54 (L)" },
-  { value: "EU 56-58", label: "EU 56-58 (XL)" },
-  { value: "EU 60-62", label: "EU 60-62 (XXL)" },
-  { value: "EU 64-66", label: "EU 64-66 (XXXL)" },
-  { value: "EU 68-70", label: "EU 68-70 (XXXXL)" },
+// Clothing size systems
+const sizeTypes = [
+  { value: "standard", labelAr: "قياسي (S/M/L)", labelEn: "Standard (S/M/L)" },
+  { value: "eu", labelAr: "أوروبي (EU)", labelEn: "European (EU)" },
+  { value: "uk", labelAr: "بريطاني (UK)", labelEn: "UK Sizes" },
+  { value: "us", labelAr: "أمريكي (US)", labelEn: "US Sizes" },
+  { value: "shoes", labelAr: "أحذية", labelEn: "Shoes" },
 ];
 
+// Standard letter sizes
+const standardSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+
+// Number sizes (for pants, etc.)
+const numberSizes = ["28", "30", "32", "34", "36", "38", "40", "42", "44"];
+
+// EU sizes for clothing
+const euClothingSizes = ["EU 32", "EU 34", "EU 36", "EU 38", "EU 40", "EU 42", "EU 44", "EU 46", "EU 48", "EU 50", "EU 52", "EU 54", "EU 56", "EU 58", "EU 60"];
+
+// UK sizes for clothing
+const ukClothingSizes = ["UK 4", "UK 6", "UK 8", "UK 10", "UK 12", "UK 14", "UK 16", "UK 18", "UK 20", "UK 22", "UK 24"];
+
+// US sizes for clothing
+const usClothingSizes = ["US 0", "US 2", "US 4", "US 6", "US 8", "US 10", "US 12", "US 14", "US 16", "US 18", "US 20"];
+
+// Shoe sizes - EU standard (most common in Middle East)
+const shoeSizesEU = ["EU 35", "EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44", "EU 45", "EU 46", "EU 47", "EU 48"];
+
+// Shoe sizes - UK
+const shoeSizesUK = ["UK 2", "UK 2.5", "UK 3", "UK 3.5", "UK 4", "UK 4.5", "UK 5", "UK 5.5", "UK 6", "UK 6.5", "UK 7", "UK 7.5", "UK 8", "UK 8.5", "UK 9", "UK 9.5", "UK 10", "UK 10.5", "UK 11", "UK 12", "UK 13"];
+
+// Shoe sizes - US
+const shoeSizesUS = ["US 4", "US 4.5", "US 5", "US 5.5", "US 6", "US 6.5", "US 7", "US 7.5", "US 8", "US 8.5", "US 9", "US 9.5", "US 10", "US 10.5", "US 11", "US 11.5", "US 12", "US 13", "US 14"];
+
+// Helper function to get sizes based on size type
+const getSizesByType = (sizeType: string): string[] => {
+  switch (sizeType) {
+    case "standard":
+      return [...standardSizes, ...numberSizes];
+    case "eu":
+      return euClothingSizes;
+    case "uk":
+      return ukClothingSizes;
+    case "us":
+      return usClothingSizes;
+    case "shoes":
+      return [...shoeSizesEU, ...shoeSizesUK, ...shoeSizesUS];
+    default:
+      return [...standardSizes, ...numberSizes];
+  }
+};
+
 // Combined sizes for filtering and display
-const sizes = [...standardSizes, ...womenUKSizes, ...womenEUSizes, ...menEUSizes.map(s => s.value)];
+const sizes = [...standardSizes, ...numberSizes, ...euClothingSizes, ...ukClothingSizes, ...usClothingSizes, ...shoeSizesEU, ...shoeSizesUK, ...shoeSizesUS];
 const conditions = ["excellent", "good", "fair"] as const;
 const colors = [
   { value: "#000000", labelAr: "أسود", labelEn: "Black" },
@@ -569,53 +600,62 @@ function ProductForm({
 
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
       <div className="space-y-2">
+        <Label>{language === "ar" ? "نوع المقاس" : "Size Type"}</Label>
+        <Select 
+          value={data.size?.startsWith("EU ") ? (data.size?.includes("35") || data.size?.includes("36") || data.size?.includes("37") || data.size?.includes("38") || data.size?.includes("39") || data.size?.includes("40") || data.size?.includes("41") || data.size?.includes("42") || data.size?.includes("43") || data.size?.includes("44") || data.size?.includes("45") || data.size?.includes("46") || data.size?.includes("47") || data.size?.includes("48") ? "shoes" : "eu") : data.size?.startsWith("UK ") ? (data.size?.includes(".") ? "shoes" : "uk") : data.size?.startsWith("US ") ? "us" : "standard"}
+          onValueChange={v => {
+            const firstSize = getSizesByType(v)[0];
+            onChange("size", firstSize);
+          }}
+        >
+          <SelectTrigger data-testid="select-size-type">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {sizeTypes.map(type => (
+              <SelectItem key={type.value} value={type.value}>
+                {language === "ar" ? type.labelAr : type.labelEn}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
         <Label>{t.common.size}</Label>
         <Select value={data.size} onValueChange={v => onChange("size", v)}>
           <SelectTrigger data-testid="select-size">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {/* Standard sizes for all categories */}
-            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-              {language === "ar" ? "الأحجام القياسية" : "Standard Sizes"}
-            </div>
-            {standardSizes.map(size => (
-              <SelectItem key={size} value={size}>{size}</SelectItem>
-            ))}
-            
-            {/* Women's UK sizes - only for women and free categories */}
-            {(data.category === "women" || data.category === "free") && (
+            {/* Show sizes based on detected type */}
+            {data.size?.startsWith("EU ") && (data.size?.match(/EU (35|36|37|38|39|40|41|42|43|44|45|46|47|48)$/) ? (
               <>
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2 border-t">
-                  {language === "ar" ? "مقاسات UK للنساء" : "Women's UK Sizes"}
-                </div>
-                {womenUKSizes.map(size => (
-                  <SelectItem key={size} value={size}>{size}</SelectItem>
-                ))}
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">EU</div>
+                {shoeSizesEU.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">UK</div>
+                {shoeSizesUK.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">US</div>
+                {shoeSizesUS.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
               </>
-            )}
-            
-            {/* Women's EU sizes - only for women and free categories */}
-            {(data.category === "women" || data.category === "free") && (
+            ) : euClothingSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>))}
+            {data.size?.startsWith("UK ") && (data.size?.includes(".") ? (
               <>
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2 border-t">
-                  {language === "ar" ? "مقاسات EU للنساء" : "Women's EU Sizes"}
-                </div>
-                {womenEUSizes.map(size => (
-                  <SelectItem key={size} value={size}>{size}</SelectItem>
-                ))}
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">EU</div>
+                {shoeSizesEU.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">UK</div>
+                {shoeSizesUK.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">US</div>
+                {shoeSizesUS.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
               </>
-            )}
-            
-            {/* Men's EU sizes - only for men and free categories */}
-            {(data.category === "men" || data.category === "free") && (
+            ) : ukClothingSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>))}
+            {data.size?.startsWith("US ") && usClothingSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
+            {!data.size?.startsWith("EU ") && !data.size?.startsWith("UK ") && !data.size?.startsWith("US ") && (
               <>
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2 border-t">
-                  {language === "ar" ? "مقاسات EU للرجال" : "Men's EU Sizes"}
+                {standardSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-t mt-2">
+                  {language === "ar" ? "أرقام" : "Numbers"}
                 </div>
-                {menEUSizes.map(size => (
-                  <SelectItem key={size.value} value={size.value}>{size.label}</SelectItem>
-                ))}
+                {numberSizes.map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}
               </>
             )}
           </SelectContent>
@@ -686,17 +726,20 @@ function ProductForm({
       <div className="space-y-2">
         <Label>{language === "ar" ? "الأحجام المتوفرة" : "Available Sizes"}</Label>
         <p className="text-xs text-muted-foreground">
-          {language === "ar" ? "اضغط لتحديد الأحجام المتوفرة لهذا المنتج" : "Click to select available sizes for this product"}
+          {language === "ar" ? "اضغط لتحديد الأحجام المتوفرة لهذا المنتج (نفس نوع المقاس المحدد أعلاه)" : "Click to select available sizes for this product (same size type as selected above)"}
         </p>
         
-        {/* Standard sizes for all categories */}
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">
-            {language === "ar" ? "الأحجام القياسية" : "Standard Sizes"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {standardSizes.map(size => {
-              const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+        <div className="flex flex-wrap gap-2">
+          {/* Show sizes based on the main size type */}
+          {(() => {
+            const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+            const sizeType = data.size?.startsWith("EU ") ? (shoeSizesEU.includes(data.size) ? "shoes" : "eu") 
+              : data.size?.startsWith("UK ") ? (data.size?.includes(".") ? "shoes" : "uk") 
+              : data.size?.startsWith("US ") ? "us" 
+              : "standard";
+            const availableSizesForType = getSizesByType(sizeType);
+            
+            return availableSizesForType.map(size => {
               const isSelected = selectedSizes.includes(size);
               return (
                 <Button
@@ -715,105 +758,9 @@ function ProductForm({
                   {size}
                 </Button>
               );
-            })}
-          </div>
+            });
+          })()}
         </div>
-        
-        {/* Women's UK sizes */}
-        {(data.category === "women" || data.category === "free") && (
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              {language === "ar" ? "مقاسات UK للنساء" : "Women's UK Sizes"}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {womenUKSizes.map(size => {
-                const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
-                const isSelected = selectedSizes.includes(size);
-                return (
-                  <Button
-                    key={size}
-                    type="button"
-                    variant={isSelected ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      const newSizes = isSelected 
-                        ? selectedSizes.filter(s => s !== size)
-                        : [...selectedSizes, size];
-                      onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
-                    }}
-                    data-testid={`button-size-uk-${size}`}
-                  >
-                    {size}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        
-        {/* Women's EU sizes */}
-        {(data.category === "women" || data.category === "free") && (
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              {language === "ar" ? "مقاسات EU للنساء" : "Women's EU Sizes"}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {womenEUSizes.map(size => {
-                const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
-                const isSelected = selectedSizes.includes(size);
-                return (
-                  <Button
-                    key={size}
-                    type="button"
-                    variant={isSelected ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      const newSizes = isSelected 
-                        ? selectedSizes.filter(s => s !== size)
-                        : [...selectedSizes, size];
-                      onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
-                    }}
-                    data-testid={`button-size-eu-${size}`}
-                  >
-                    {size}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        
-        {/* Men's EU sizes */}
-        {(data.category === "men" || data.category === "free") && (
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              {language === "ar" ? "مقاسات EU للرجال" : "Men's EU Sizes"}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {menEUSizes.map(size => {
-                const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
-                const isSelected = selectedSizes.includes(size.value);
-                return (
-                  <Button
-                    key={size.value}
-                    type="button"
-                    variant={isSelected ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      const newSizes = isSelected 
-                        ? selectedSizes.filter(s => s !== size.value)
-                        : [...selectedSizes, size.value];
-                      onChange("availableSizes", newSizes.length > 0 ? JSON.stringify(newSizes) : null);
-                    }}
-                    data-testid={`button-size-men-eu-${size.value}`}
-                  >
-                    {size.label}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="space-y-2">
