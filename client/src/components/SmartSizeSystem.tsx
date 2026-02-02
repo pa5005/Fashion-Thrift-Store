@@ -552,20 +552,6 @@ export function AdminSizeInput({
   return (
     <div className="space-y-3">
       <div className="space-y-2">
-        <Label>{language === "ar" ? "المقاس (اكتب أو اختر)" : "Size (type or select)"}</Label>
-        <Input
-          value={inputValue}
-          onChange={(e) => {
-            setInputValue(e.target.value);
-            const parsed = parseSize(e.target.value);
-            onChange(parsed.value || e.target.value);
-          }}
-          placeholder={language === "ar" ? "مثال: M أو EU 40 أو UK 12" : "e.g., M or EU 40 or UK 12"}
-          data-testid="input-size"
-        />
-      </div>
-      
-      <div className="space-y-2">
         <p className="text-xs text-muted-foreground">
           {language === "ar" ? "اختيار سريع:" : "Quick select:"}
         </p>
