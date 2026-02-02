@@ -1595,7 +1595,17 @@ const DashboardContent = () => (
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">{language === "ar" ? "الهاتف" : "Phone"}</span>
-                          <span className="font-medium" dir="ltr">{selectedOrder.customerPhone}</span>
+                          <a 
+                            href={`https://wa.me/${selectedOrder.customerPhone.replace(/[^0-9]/g, '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-primary hover:underline flex items-center gap-1"
+                            dir="ltr"
+                            data-testid="link-whatsapp"
+                          >
+                            {selectedOrder.customerPhone}
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
                         </div>
                       </CardContent>
                     </Card>
