@@ -1596,7 +1596,7 @@ const DashboardContent = () => (
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">{language === "ar" ? "الهاتف" : "Phone"}</span>
                           <a 
-                            href={`https://wa.me/${selectedOrder.customerPhone.replace(/[^0-9]/g, '')}`}
+                            href={`https://wa.me/${selectedOrder.customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '962')}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-medium text-primary hover:underline flex items-center gap-1"
