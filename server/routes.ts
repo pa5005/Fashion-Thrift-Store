@@ -883,30 +883,36 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
       };
 
       // Convert AVIF images to base64 PNG for OpenAI compatibility
-      const imageContent = await Promise.all(imageUrls.map(async (url: string) => {
+      const imageContent = [];
+      for (const url of imageUrls) {
         try {
+          console.log("Processing image:", url);
           // Download the image
-          const response = await fetch(url);
-          const arrayBuffer = await response.arrayBuffer();
+          const fetchResponse = await fetch(url);
+          if (!fetchResponse.ok) {
+            console.error("Failed to fetch image:", url, fetchResponse.status);
+            continue;
+          }
+          const arrayBuffer = await fetchResponse.arrayBuffer();
           const buffer = Buffer.from(arrayBuffer);
           
           // Convert to PNG using sharp (OpenAI doesn't support AVIF)
           const pngBuffer = await sharp(buffer).png().toBuffer();
           const base64 = pngBuffer.toString("base64");
           
-          return {
+          imageContent.push({
             type: "image_url" as const,
             image_url: { url: `data:image/png;base64,${base64}` }
-          };
+          });
+          console.log("Successfully converted image to base64 PNG");
         } catch (err) {
           console.error("Error converting image:", url, err);
-          // Fallback to original URL
-          return {
-            type: "image_url" as const,
-            image_url: { url }
-          };
         }
-      }));
+      }
+      
+      if (imageContent.length === 0) {
+        return res.status(400).json({ error: "Failed to process any images" });
+      }
 
       const response = await openai.chat.completions.create({
         model: "gpt-5.2",
