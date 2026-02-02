@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/product-grid";
 import { AdvancedFilter } from "@/components/advanced-filter";
@@ -18,7 +18,12 @@ export default function MenPage() {
     queryKey: ["/api/products"],
   });
 
-  const menProducts = products.filter((p) => p.category === "men" && p.price > 0);
+  const menProducts = useMemo(() => {
+    return products
+      .filter((p) => p.category === "men" && p.price > 0)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }, [products]);
+  
   const [filteredProducts, setFilteredProducts] = useState<Product[]>(menProducts);
 
   useEffect(() => {
