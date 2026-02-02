@@ -18,6 +18,7 @@ export function Header() {
 
   const navLinks = [
     { href: "/", label: t.nav.home },
+    { href: "/all", label: t.nav.all },
     { href: "/men", label: t.nav.men },
     { href: "/women", label: t.nav.women },
     { href: "/free", label: t.nav.free },

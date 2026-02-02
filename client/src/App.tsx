@@ -31,12 +31,14 @@ import DisclaimerPage from "@/pages/disclaimer";
 import AboutPage from "@/pages/about";
 import ContactPage from "@/pages/contact";
 import GetFreeCodePage from "@/pages/get-free-code";
+import AllPage from "@/pages/all";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function PublicRouter() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/all" component={AllPage} />
       <Route path="/men" component={MenPage} />
       <Route path="/women" component={WomenPage} />
       <Route path="/free" component={FreePage} />

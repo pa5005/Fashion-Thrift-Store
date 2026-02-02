@@ -37,6 +37,7 @@ export const translations = {
     },
     nav: {
       home: "الرئيسية",
+      all: "الكل",
       men: "رجالي",
       women: "نسائي",
       free: "مجاني",
@@ -194,6 +195,7 @@ export const translations = {
     },
     nav: {
       home: "Home",
+      all: "All",
       men: "Men",
       women: "Women",
       free: "Free",

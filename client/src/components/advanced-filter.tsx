@@ -59,13 +59,14 @@ export interface FilterState {
 
 interface AdvancedFilterProps {
   products: Product[];
-  categoryType: "men" | "women" | "free";
+  categoryType: "men" | "women" | "free" | "all";
   onFilteredProducts: (products: Product[]) => void;
 }
 
 const menSubCategories: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "jackets", "accessories"];
 const womenSubCategories: (SubCategory | "all")[] = ["all", "dresses", "blouses", "skirts", "pants", "jackets", "khaleeji", "accessories"];
 const freeSubCategories: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "dresses", "blouses", "khaleeji", "accessories"];
+const allSubCategories: (SubCategory | "all")[] = ["all", "pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "khaleeji", "accessories"];
 
 export function AdvancedFilter({ products, categoryType, onFilteredProducts }: AdvancedFilterProps) {
   const { t, language } = useLanguage();
@@ -87,6 +88,8 @@ export function AdvancedFilter({ products, categoryType, onFilteredProducts }: A
     ? menSubCategories 
     : categoryType === "women" 
     ? womenSubCategories 
+    : categoryType === "all"
+    ? allSubCategories
     : freeSubCategories;
 
   const uniqueBrands = Array.from(new Set(products.map(p => p.brand).filter(Boolean))).sort() as string[];

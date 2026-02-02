@@ -44,6 +44,7 @@ export const products = pgTable("products", {
   images: text("images"), // JSON array of additional image URLs
   inStock: boolean("in_stock").notNull().default(true),
   condition: text("condition").notNull().default("good"),
+  createdAt: bigint("created_at", { mode: "number" }).notNull().default(sql`EXTRACT(EPOCH FROM NOW()) * 1000`),
 });
 
 export type Product = typeof products.$inferSelect;

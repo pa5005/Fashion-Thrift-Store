@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, User, Users, Gift, ShoppingCart } from "lucide-react";
+import { Home, User, Users, Gift, ShoppingCart, Sparkles } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
 import { cn } from "@/lib/utils";
@@ -14,9 +14,9 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { path: "/", icon: Home, labelEn: "Home", labelAr: "الرئيسية", testId: "nav-home" },
+  { path: "/all", icon: Sparkles, labelEn: "All", labelAr: "الكل", testId: "nav-all" },
   { path: "/men", icon: User, labelEn: "Men", labelAr: "رجالي", testId: "nav-men" },
   { path: "/women", icon: Users, labelEn: "Women", labelAr: "نسائي", testId: "nav-women" },
-  { path: "/free", icon: Gift, labelEn: "Free", labelAr: "مجاني", testId: "nav-free" },
   { path: "/cart", icon: ShoppingCart, labelEn: "Cart", labelAr: "السلة", testId: "nav-cart" },
 ];
 
