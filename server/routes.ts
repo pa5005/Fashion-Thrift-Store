@@ -919,20 +919,23 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
         messages: [
           {
             role: "system",
-            content: `You are an expert fashion analyst. Analyze ALL the clothing images provided (they are the same product from different angles). 
+            content: `You are an expert fashion analyst for a thrift store. Analyze ALL the clothing images provided (they are the same product from different angles). 
 Look at every image carefully and return ONLY a valid JSON object with these exact keys:
 {
   "brand": "Brand name if visible in ANY image, otherwise empty string",
   "color": "Primary/dominant color in lowercase English (e.g., black, white, navy, gray, brown, beige, pink, red, green, blue, yellow, purple, orange, multicolor)",
-  "category": "men or women",
-  "subCategory": "pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories",
+  "category": "men or women (based on the style of the clothing)",
+  "subCategory": "Choose ONE: pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories. For women: shirts means button-up/formal shirts, blouses means casual/loose tops",
+  "size": "Read the size from the label/tag in the images if visible. Return exactly as shown (e.g., M, L, XL, EU 40, UK 12, 38, etc.). If not visible, return empty string",
+  "price": "Random number between 1 and 10 (this is a thrift store, prices are low)",
+  "originalPrice": "Random number between 15 and 40 (original retail price, always higher than price)",
   "descriptionEn": "Detailed description in English (3-4 sentences) based on ALL images",
   "descriptionAr": "Detailed description in Arabic (3-4 sentences) based on ALL images",
   "suggestedNameEn": "Catchy product name in English",
   "suggestedNameAr": "Catchy product name in Arabic",
   "condition": "excellent, good, or fair (based on visible wear in ANY image)"
 }
-IMPORTANT: Analyze ALL images together. Return ONLY the JSON object. No explanations, no markdown, no extra text.`
+IMPORTANT: Analyze ALL images together. Read size labels carefully. Return ONLY the JSON object. No explanations, no markdown, no extra text.`
           },
           {
             role: "user",

@@ -32,7 +32,7 @@ import { AdminSizeInput, getEquivalentSizes } from "@/components/SmartSizeSystem
 
 const subCategoriesByCategory = {
   men: ["pants", "tshirts", "shirts", "jackets"],
-  women: ["dresses", "blouses", "skirts", "pants", "jackets", "khaleeji"],
+  women: ["dresses", "blouses", "shirts", "skirts", "pants", "jackets", "khaleeji"],
   free: ["pants", "tshirts", "shirts", "jackets", "dresses", "blouses", "skirts", "khaleeji", "accessories"],
 };
 
@@ -241,7 +241,7 @@ function ProductForm({
     const validCategories = ["men", "women"];
     const validSubCategoriesMap: Record<string, string[]> = {
       men: ["pants", "tshirts", "shirts", "jackets"],
-      women: ["dresses", "blouses", "skirts", "pants", "jackets", "khaleeji"],
+      women: ["dresses", "blouses", "shirts", "skirts", "pants", "jackets", "khaleeji"],
     };
     const validConditions = ["excellent", "good", "fair"];
     const validColorHexes = colors.map(c => c.value);
@@ -282,6 +282,30 @@ function ProductForm({
       if (analysis.condition && validConditions.includes(analysis.condition)) {
         onChange("condition", analysis.condition);
         fieldsApplied++;
+      }
+      
+      // Apply size if detected from image labels
+      if (analysis.size && typeof analysis.size === "string" && analysis.size.trim() !== "") {
+        onChange("size", analysis.size.trim());
+        fieldsApplied++;
+      }
+      
+      // Apply price (1-10 JOD range for thrift store)
+      if (analysis.price) {
+        const price = typeof analysis.price === "number" ? analysis.price : parseInt(analysis.price);
+        if (!isNaN(price) && price >= 1 && price <= 10) {
+          onChange("price", price);
+          fieldsApplied++;
+        }
+      }
+      
+      // Apply original price (higher than sale price)
+      if (analysis.originalPrice) {
+        const originalPrice = typeof analysis.originalPrice === "number" ? analysis.originalPrice : parseInt(analysis.originalPrice);
+        if (!isNaN(originalPrice) && originalPrice > 10) {
+          onChange("originalPrice", originalPrice);
+          fieldsApplied++;
+        }
       }
       
       if (analysis.descriptionEn) {
