@@ -574,9 +574,10 @@ export async function registerRoutes(
         return res.status(400).json({ error: "No image file provided" });
       }
 
-      // Convert image to AVIF format using sharp
+      // Convert image to AVIF format using sharp (optimized for speed)
       const avifBuffer = await sharp(file.buffer)
-        .avif({ quality: 80 })
+        .resize(1200, 1200, { fit: "inside", withoutEnlargement: true })
+        .avif({ quality: 75, effort: 2 })
         .toBuffer();
 
       const fileName = `products/${randomUUID()}.avif`;
@@ -884,33 +885,38 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
         "multicolor": { hex: "#MULTI", ar: "متعدد الألوان" },
       };
 
-      // Convert AVIF images to base64 PNG for OpenAI compatibility
-      const imageContent = [];
-      for (const url of imageUrls) {
+      // Process all images in parallel for speed (resize + convert to JPEG)
+      const imagePromises = imageUrls.map(async (url) => {
         try {
           console.log("Processing image:", url);
-          // Download the image
           const fetchResponse = await fetch(url);
           if (!fetchResponse.ok) {
             console.error("Failed to fetch image:", url, fetchResponse.status);
-            continue;
+            return null;
           }
           const arrayBuffer = await fetchResponse.arrayBuffer();
           const buffer = Buffer.from(arrayBuffer);
           
-          // Convert to PNG using sharp (OpenAI doesn't support AVIF)
-          const pngBuffer = await sharp(buffer).png().toBuffer();
-          const base64 = pngBuffer.toString("base64");
+          // Resize smaller and convert to JPEG for faster AI processing
+          const jpegBuffer = await sharp(buffer)
+            .resize(800, 800, { fit: "inside", withoutEnlargement: true })
+            .jpeg({ quality: 70 })
+            .toBuffer();
+          const base64 = jpegBuffer.toString("base64");
           
-          imageContent.push({
+          console.log("Successfully converted image to base64 JPEG");
+          return {
             type: "image_url" as const,
-            image_url: { url: `data:image/png;base64,${base64}` }
-          });
-          console.log("Successfully converted image to base64 PNG");
+            image_url: { url: `data:image/jpeg;base64,${base64}` }
+          };
         } catch (err) {
           console.error("Error converting image:", url, err);
+          return null;
         }
-      }
+      });
+      
+      const results = await Promise.all(imagePromises);
+      const imageContent = results.filter((r): r is { type: "image_url"; image_url: { url: string } } => r !== null);
       
       if (imageContent.length === 0) {
         return res.status(400).json({ error: "Failed to process any images" });
