@@ -1008,7 +1008,29 @@ IMPORTANT: Analyze ALL images together. Read size labels carefully. Return ONLY 
       if (typeof analysis.suggestedNameAr === "string") {
         validatedAnalysis.suggestedNameAr = analysis.suggestedNameAr;
       }
+      
+      // Pass through size if detected from image labels
+      if (typeof analysis.size === "string" && analysis.size.trim() !== "") {
+        validatedAnalysis.size = analysis.size.trim();
+      }
+      
+      // Pass through price (1-10 JOD range)
+      if (analysis.price) {
+        const price = typeof analysis.price === "number" ? analysis.price : parseInt(String(analysis.price));
+        if (!isNaN(price) && price >= 1 && price <= 10) {
+          validatedAnalysis.price = price;
+        }
+      }
+      
+      // Pass through original price (higher than sale price)
+      if (analysis.originalPrice) {
+        const originalPrice = typeof analysis.originalPrice === "number" ? analysis.originalPrice : parseInt(String(analysis.originalPrice));
+        if (!isNaN(originalPrice) && originalPrice > 10) {
+          validatedAnalysis.originalPrice = originalPrice;
+        }
+      }
 
+      console.log("AI Analysis result:", JSON.stringify(validatedAnalysis));
       res.json(validatedAnalysis);
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
