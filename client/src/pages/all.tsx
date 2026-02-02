@@ -29,9 +29,13 @@ export default function AllPage() {
   });
 
   const allProducts = useMemo(() => {
-    return products
-      .filter((p) => (p.category === "men" || p.category === "women") && p.price > 0)
-      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const filtered = products.filter((p) => (p.category === "men" || p.category === "women") && p.price > 0);
+    // Shuffle products to mix men and women together
+    for (let i = filtered.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+    }
+    return filtered;
   }, [products]);
 
   const genderFilteredProducts = useMemo(() => {
