@@ -344,6 +344,10 @@ export async function registerRoutes(
         updatedAt: Date.now(),
       });
       
+      // Mark products as sold (remove from display)
+      const productIds = (orderData.items as OrderItem[]).map((item: OrderItem) => item.id);
+      await storage.markProductsSold(productIds);
+      
       // Only delete verification code after order is successfully created
       await storage.deleteVerificationCode(trimmedEmail);
       
@@ -473,11 +477,11 @@ export async function registerRoutes(
       const { category } = req.query;
       
       if (category && typeof category === "string") {
-        const products = await storage.getProductsByCategory(category);
+        const products = await storage.getInStockProductsByCategory(category);
         return res.json(products);
       }
       
-      const products = await storage.getAllProducts();
+      const products = await storage.getInStockProducts();
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
@@ -1134,6 +1138,21 @@ IMPORTANT: Analyze ALL images together. Return ONLY the JSON object. No explanat
     const order = await storage.updateOrderStatus(orderId, status);
     
     if (order) {
+      const parsedItems = JSON.parse(order.items) as OrderItem[];
+      const productIds = parsedItems.map(item => item.id);
+      
+      // Mark products as sold when status changes to confirmed
+      if (status === "confirmed" && previousStatus !== "confirmed") {
+        await storage.markProductsSold(productIds);
+      }
+      
+      // Restore products when order is cancelled (make them available again)
+      if (status === "cancelled" && previousStatus !== "cancelled") {
+        for (const id of productIds) {
+          await storage.updateProduct(id, { inStock: true });
+        }
+      }
+      
       // Send email notification if status changed
       if (previousStatus !== status) {
         try {
@@ -1147,7 +1166,7 @@ IMPORTANT: Analyze ALL images together. Return ONLY the JSON object. No explanat
       
       const orderWithItems: OrderWithItems = {
         ...order,
-        items: JSON.parse(order.items) as OrderItem[]
+        items: parsedItems
       };
       res.json(orderWithItems);
     } else {

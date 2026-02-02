@@ -7,15 +7,18 @@ import {
   users, products, freeCodes, orders, verificationCodes 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, lt } from "drizzle-orm";
+import { eq, desc, lt, and } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   getAllProducts(): Promise<Product[]>;
+  getInStockProducts(): Promise<Product[]>;
   getProductById(id: string): Promise<Product | undefined>;
   getProductsByCategory(category: string): Promise<Product[]>;
+  getInStockProductsByCategory(category: string): Promise<Product[]>;
+  markProductsSold(productIds: string[]): Promise<void>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, product: Partial<Product>): Promise<Product | undefined>;
   deleteProduct(id: string): Promise<boolean>;
@@ -59,6 +62,10 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(products);
   }
 
+  async getInStockProducts(): Promise<Product[]> {
+    return db.select().from(products).where(eq(products.inStock, true));
+  }
+
   async getProductById(id: string): Promise<Product | undefined> {
     const [product] = await db.select().from(products).where(eq(products.id, id));
     return product;
@@ -66,6 +73,18 @@ export class DatabaseStorage implements IStorage {
 
   async getProductsByCategory(category: string): Promise<Product[]> {
     return db.select().from(products).where(eq(products.category, category));
+  }
+
+  async getInStockProductsByCategory(category: string): Promise<Product[]> {
+    return db.select().from(products).where(
+      and(eq(products.category, category), eq(products.inStock, true))
+    );
+  }
+
+  async markProductsSold(productIds: string[]): Promise<void> {
+    for (const id of productIds) {
+      await db.update(products).set({ inStock: false }).where(eq(products.id, id));
+    }
   }
 
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
