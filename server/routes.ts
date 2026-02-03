@@ -973,7 +973,7 @@ Look at every image carefully and return ONLY a valid JSON object with these exa
   "color": "Choose the SINGLE most dominant/primary color. Must be ONE of: black, white, navy, gray, brown, beige, tan, cream, pink, red, burgundy, maroon, green, olive, teal, blue, light blue, dark blue, purple, lavender, orange, yellow, gold, silver, khaki. Use 'multicolor' ONLY if the item has 3+ distinct colors with no single dominant color",
   "category": "men or women (based on the style of the clothing)",
   "subCategory": "Choose ONE: pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories. For women: shirts = button-up/formal shirts with collar, blouses = casual/loose tops without collar",
-  "size": "Read the size label and convert to LETTER SIZE only. Use this conversion: UK 4-6/US 0-2/EU 32-34 = XS, UK 8/US 4/EU 36 = S, UK 10-12/US 6-8/EU 38-40 = M, UK 14/US 10/EU 42 = L, UK 16/US 12/EU 44 = XL, UK 18/US 14/EU 46 = XXL, UK 20+/US 16+/EU 48+ = 3XL or 4XL. For pants waist: 28-29 = S, 30-31 = M, 32-33 = L, 34-36 = XL, 38+ = XXL. ONLY return one of: XS, S, M, L, XL, XXL, 3XL, 4XL. Never return numeric sizes like UK 12 or EU 40 - always convert to letters. If unclear, return empty string",
+  "size": "IMPORTANT: Size format depends on clothing type. FOR PANTS/JEANS/TROUSERS: Return the NUMERIC waist size as a number (28, 30, 32, 34, 36, 38, 40, 42, 44). Read the waist measurement from the label and return the number only. FOR ALL OTHER ITEMS (shirts, jackets, dresses, etc.): Convert to LETTER SIZE only using this conversion: UK 4-6/US 0-2/EU 32-34 = XS, UK 8/US 4/EU 36 = S, UK 10-12/US 6-8/EU 38-40 = M, UK 14/US 10/EU 42 = L, UK 16/US 12/EU 44 = XL, UK 18/US 14/EU 46 = XXL, UK 20+/US 16+/EU 48+ = 3XL or 4XL. Return one of: XS, S, M, L, XL, XXL, 3XL, 4XL. If unclear, return empty string",
   "price": "Number between 1-10 (thrift store price in JOD)",
   "originalPrice": "Number between 15-40 (original retail price, must be higher than price)",
   "descriptionEn": "Detailed description in English (3-4 sentences)",
@@ -984,7 +984,8 @@ Look at every image carefully and return ONLY a valid JSON object with these exa
 }
 CRITICAL: 
 - Look at size labels in EVERY image - they are usually on the collar, inside seam, or back of item
-- SIZE MUST be one of the exact values listed above - convert what you see to the closest match
+- FOR PANTS: Return NUMERIC waist size (28, 30, 32, 34, 36, 38, 40, 42, 44) - do NOT convert to letters
+- FOR OTHER CLOTHES: Return letter size (XS, S, M, L, XL, XXL, 3XL, 4XL)
 - Choose the SINGLE most dominant color, not multicolor unless truly mixed
 - Return ONLY valid JSON. No explanations, no markdown.`
           },
