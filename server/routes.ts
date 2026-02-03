@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import sharp from "sharp";
 import type { OrderStatus, OrderItem, OrderWithItems } from "@shared/schema";
 import { openai } from "./replit_integrations/image/client";
+import { trackPurchase } from "./meta-conversions";
 
 // Brevo email configuration
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
@@ -357,6 +358,25 @@ export async function registerRoutes(
       } catch (contactError) {
         console.error("Failed to add Brevo contact:", contactError);
         // Don't fail the order if contact creation fails
+      }
+      
+      // Track purchase with Meta Conversions API (server-side)
+      try {
+        const items = (orderData.items as OrderItem[]).map((item: OrderItem) => ({
+          id: item.id.toString(),
+          quantity: 1,
+        }));
+        await trackPurchase(
+          orderNumber,
+          trimmedEmail,
+          orderData.phone,
+          orderData.total,
+          items,
+          { ip: req.ip, headers: { 'user-agent': req.get('user-agent') } }
+        );
+      } catch (trackError) {
+        console.error("Failed to track purchase with Meta:", trackError);
+        // Don't fail the order if tracking fails
       }
       
       res.json({ success: true, message: "Order confirmed", orderData: stored.orderData, orderNumber });
