@@ -782,9 +782,13 @@ export function HeightWeightCalculator({ productSize, category, onResult }: Heig
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
-          <Ruler className="w-4 h-4" />
-          {language === "ar" ? "هل يناسبني؟" : "Will it fit me?"}
+        <Button 
+          variant="default" 
+          size="lg" 
+          className="w-full gap-3 py-6 text-lg font-semibold shadow-lg hover:shadow-xl transition-all"
+        >
+          <Ruler className="w-5 h-5" />
+          {language === "ar" ? "🔍 هل يناسبني؟ اكتشف الآن" : "🔍 Will it fit me? Find out now"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
