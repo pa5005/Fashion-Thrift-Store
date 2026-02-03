@@ -24,7 +24,7 @@ import {
   Plus, Pencil, Trash2, Package, Users, Gift, ShoppingBag, 
   LayoutDashboard, LogOut, Menu, X, Settings, ChevronLeft, ChevronRight, Upload, Loader2, Download,
   ShoppingCart, TrendingUp, Clock, Truck, CheckCircle2, XCircle, Eye, BarChart3, DollarSign, MapPin, Calendar, Sparkles,
-  Search, ChevronsLeft, ChevronsRight, Filter, ExternalLink
+  Search, ChevronsLeft, ChevronsRight, Filter, ExternalLink, ImageIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product, InsertProduct, SubCategory, Order, OrderStatus, OrderWithItems, OrderItem } from "@shared/schema";
@@ -1382,7 +1382,32 @@ const DashboardContent = () => (
               }
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={async () => {
+                try {
+                  const res = await apiRequest("POST", "/api/orders/fix-images");
+                  const data = await res.json();
+                  toast({
+                    title: language === "ar" ? "تم الإصلاح" : "Fixed",
+                    description: data.message,
+                  });
+                  queryClient.invalidateQueries({ queryKey: ["/api/admin/orders"] });
+                } catch (error) {
+                  toast({
+                    title: language === "ar" ? "خطأ" : "Error",
+                    description: language === "ar" ? "فشل في إصلاح الصور" : "Failed to fix images",
+                    variant: "destructive",
+                  });
+                }
+              }}
+              data-testid="button-fix-images"
+            >
+              <ImageIcon className="w-4 h-4 me-1" />
+              {language === "ar" ? "إصلاح صور الطلبات" : "Fix Order Images"}
+            </Button>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-[180px]" data-testid="select-order-filter">
                 <SelectValue placeholder={language === "ar" ? "تصفية حسب الحالة" : "Filter by status"} />

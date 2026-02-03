@@ -366,6 +366,45 @@ export async function registerRoutes(
     }
   });
 
+  // Fix old orders by adding product images
+  app.post("/api/orders/fix-images", async (req, res) => {
+    try {
+      const orders = await storage.getAllOrders();
+      const products = await storage.getAllProducts();
+      
+      let fixedCount = 0;
+      
+      for (const order of orders) {
+        const items = JSON.parse(order.items) as OrderItem[];
+        let needsUpdate = false;
+        
+        const updatedItems = items.map(item => {
+          if (!item.image) {
+            const product = products.find(p => p.id === item.id);
+            if (product) {
+              needsUpdate = true;
+              return {
+                ...item,
+                image: product.images?.[0] || product.imageUrl
+              };
+            }
+          }
+          return item;
+        });
+        
+        if (needsUpdate) {
+          await storage.updateOrderItems(order.id, JSON.stringify(updatedItems));
+          fixedCount++;
+        }
+      }
+      
+      res.json({ success: true, message: `Fixed ${fixedCount} orders` });
+    } catch (error) {
+      console.error("Error fixing order images:", error);
+      res.status(500).json({ error: "Failed to fix order images" });
+    }
+  });
+
 // Facebook Product Feed (XML format for Commerce Manager)
   app.get("/feed/facebook.xml", async (req, res) => {
     try {
