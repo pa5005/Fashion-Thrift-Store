@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ProductGrid } from "@/components/product-grid";
+import { BodySizeSearch } from "@/components/SmartSizeSystem";
 import { ArrowLeft, ArrowRight, Sparkles, Truck, RefreshCcw, ShieldCheck, Search, X } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
@@ -19,6 +20,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const [bodySizeFilter, setBodySizeFilter] = useState<{ size: string; gender: "men" | "women" } | null>(null);
 
   useDocumentTitle(
     language === "ar" 
@@ -274,10 +276,65 @@ export default function Home() {
                   </div>
                 </div>
               )}
+            {/* Body Size Search Button */}
+            <div className="mt-6 flex justify-center">
+              <BodySizeSearch 
+                onSearch={(size, gender) => setBodySizeFilter({ size, gender })}
+              />
+            </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Body Size Search Results */}
+      {bodySizeFilter && (
+        <section className="py-8 sm:py-12 bg-gradient-to-br from-primary/5 via-background to-accent/5">
+          <div className="container mx-auto px-4 sm:px-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-bold mb-2">
+                  {language === "ar" 
+                    ? `الملابس المناسبة لمقاس ${bodySizeFilter.size}` 
+                    : `Clothes that fit size ${bodySizeFilter.size}`}
+                </h2>
+                <p className="text-muted-foreground">
+                  {language === "ar"
+                    ? `عرض ${bodySizeFilter.gender === "men" ? "الرجالي" : "النسائي"} - مقاسات قريبة من مقاسك`
+                    : `Showing ${bodySizeFilter.gender === "men" ? "men's" : "women's"} - sizes close to yours`}
+                </p>
+              </div>
+              <Button 
+                variant="outline" 
+                size="lg"
+                onClick={() => setBodySizeFilter(null)}
+                className="gap-2"
+              >
+                <X className="w-4 h-4" />
+                {language === "ar" ? "إلغاء الفلتر" : "Clear filter"}
+              </Button>
+            </div>
+            <ProductGrid 
+              products={products.filter(p => {
+                if (bodySizeFilter.gender === "men" && p.category !== "men") return false;
+                if (bodySizeFilter.gender === "women" && p.category !== "women") return false;
+                
+                const productSize = p.size.toUpperCase().replace(/\s+/g, "");
+                const targetSize = bodySizeFilter.size.toUpperCase();
+                
+                const sizeOrder = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
+                const targetIndex = sizeOrder.indexOf(targetSize);
+                const productIndex = sizeOrder.findIndex(s => productSize.includes(s));
+                
+                if (targetIndex === -1 || productIndex === -1) return productSize.includes(targetSize);
+                
+                return Math.abs(targetIndex - productIndex) <= 1;
+              })}
+              isLoading={isLoading}
+            />
+          </div>
+        </section>
+      )}
 
       <section className="py-10 md:py-16">
         <div className="container mx-auto px-4 sm:px-6">

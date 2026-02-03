@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Ruler, Calculator, HelpCircle, Sparkles, Check, X } from "lucide-react";
+import { Ruler, Calculator, HelpCircle, Sparkles, Check, X, Search } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { cn } from "@/lib/utils";
 
@@ -924,6 +924,176 @@ export function HeightWeightCalculator({ productSize, category, onResult }: Heig
                 </div>
               </CardContent>
             </Card>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Body Size Search Component - Find products by height and weight
+interface BodySizeSearchProps {
+  onSearch: (recommendedSize: string, gender: "men" | "women") => void;
+}
+
+export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
+  const { language } = useLanguage();
+  const [isOpen, setIsOpen] = useState(false);
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [gender, setGender] = useState<"men" | "women">("men");
+
+  const isValidInput = () => {
+    const h = parseInt(height);
+    const w = parseInt(weight);
+    return h >= 100 && h <= 250 && w >= 30 && w <= 200;
+  };
+
+  const calculateRecommendedSize = (): string => {
+    const h = parseInt(height);
+    const w = parseInt(weight);
+    
+    if (gender === "women") {
+      const bmi = w / ((h / 100) ** 2);
+      const heightFactor = h < 160 ? -1 : h > 170 ? 1 : 0;
+      const adjustedBmi = bmi + heightFactor;
+      
+      if (adjustedBmi < 18) return "XS";
+      if (adjustedBmi < 20) return "S";
+      if (adjustedBmi < 23) return "M";
+      if (adjustedBmi < 26) return "L";
+      if (adjustedBmi < 29) return "XL";
+      if (adjustedBmi < 32) return "2XL";
+      if (adjustedBmi < 36) return "3XL";
+      return "4XL";
+    } else {
+      const bmi = w / ((h / 100) ** 2);
+      const heightFactor = h < 170 ? -0.5 : h > 185 ? 0.5 : 0;
+      const adjustedBmi = bmi + heightFactor;
+      
+      if (adjustedBmi < 18.5) return "XS";
+      if (adjustedBmi < 21) return "S";
+      if (adjustedBmi < 24) return "M";
+      if (adjustedBmi < 27) return "L";
+      if (adjustedBmi < 30) return "XL";
+      if (adjustedBmi < 33) return "2XL";
+      if (adjustedBmi < 37) return "3XL";
+      return "4XL";
+    }
+  };
+
+  const handleSearch = () => {
+    if (isValidInput()) {
+      const size = calculateRecommendedSize();
+      onSearch(size, gender);
+      setIsOpen(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button 
+          variant="outline" 
+          size="lg"
+          className="gap-3 py-6 px-6 text-base font-semibold bg-gradient-to-r from-primary/10 to-accent/10 border-2 border-primary/30 hover:border-primary/50 shadow-md hover:shadow-lg transition-all"
+          data-testid="button-body-size-search"
+        >
+          <Ruler className="w-5 h-5 text-primary" />
+          {language === "ar" ? "🔍 ابحث حسب مقاسك" : "🔍 Find My Size"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-primary" />
+            {language === "ar" ? "ابحث عن ملابس تناسبك" : "Find clothes that fit you"}
+          </DialogTitle>
+          <DialogDescription>
+            {language === "ar" 
+              ? "أدخل طولك ووزنك وسنعرض لك الملابس المناسبة لمقاسك"
+              : "Enter your height and weight to find clothes in your size"
+            }
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-2">
+          {/* Gender Selection */}
+          <div className="space-y-2">
+            <Label>{language === "ar" ? "أبحث في قسم" : "Search in"}</Label>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant={gender === "men" ? "default" : "outline"}
+                size="lg"
+                className="flex-1 py-4"
+                onClick={() => setGender("men")}
+              >
+                {language === "ar" ? "👔 رجالي" : "👔 Men's"}
+              </Button>
+              <Button
+                type="button"
+                variant={gender === "women" ? "default" : "outline"}
+                size="lg"
+                className="flex-1 py-4"
+                onClick={() => setGender("women")}
+              >
+                {language === "ar" ? "👗 نسائي" : "👗 Women's"}
+              </Button>
+            </div>
+          </div>
+          
+          {/* Height Input */}
+          <div className="space-y-2">
+            <Label htmlFor="search-height" className="text-base">
+              {language === "ar" ? "الطول (سم)" : "Height (cm)"}
+            </Label>
+            <Input
+              id="search-height"
+              type="number"
+              placeholder={language === "ar" ? "مثال: 170" : "e.g. 170"}
+              value={height}
+              onChange={(e) => setHeight(e.target.value)}
+              min={100}
+              max={250}
+              className="h-12 text-lg"
+            />
+          </div>
+          
+          {/* Weight Input */}
+          <div className="space-y-2">
+            <Label htmlFor="search-weight" className="text-base">
+              {language === "ar" ? "الوزن (كغ)" : "Weight (kg)"}
+            </Label>
+            <Input
+              id="search-weight"
+              type="number"
+              placeholder={language === "ar" ? "مثال: 70" : "e.g. 70"}
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              min={30}
+              max={200}
+              className="h-12 text-lg"
+            />
+          </div>
+          
+          <Button 
+            onClick={handleSearch} 
+            size="lg"
+            className="w-full gap-2 py-6 text-lg"
+            disabled={!isValidInput()}
+          >
+            <Search className="w-5 h-5" />
+            {language === "ar" ? "اعرض الملابس المناسبة" : "Show matching clothes"}
+          </Button>
+          
+          {isValidInput() && (
+            <p className="text-center text-sm text-muted-foreground">
+              {language === "ar" 
+                ? `مقاسك المتوقع: ${calculateRecommendedSize()}`
+                : `Your estimated size: ${calculateRecommendedSize()}`
+              }
+            </p>
           )}
         </div>
       </DialogContent>
