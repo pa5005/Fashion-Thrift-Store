@@ -1100,6 +1100,28 @@ function findBestSizeFromMeasurements(
   };
 }
 
+// Calculate pants size (number) from waist measurement
+function calculatePantsSize(waistCm: number): number {
+  // Convert waist cm to approximate pants size (inches-based)
+  // Pants sizes are typically waist in inches: 28, 30, 32, 34, 36, 38, 40, 42, 44
+  const waistInches = waistCm / 2.54;
+  const sizes = [28, 30, 32, 34, 36, 38, 40, 42, 44];
+  
+  // Find closest size
+  let closest = sizes[0];
+  let minDiff = Math.abs(waistInches - sizes[0]);
+  
+  for (const size of sizes) {
+    const diff = Math.abs(waistInches - size);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closest = size;
+    }
+  }
+  
+  return closest;
+}
+
 // Body Size Search Component - Find products by height and weight
 interface BodySizeSearchProps {
   onSearch: (recommendedSize: string, gender: "men" | "women", measurements: { chest?: number; bust?: number; waist: number; hips: number }) => void;
@@ -1111,6 +1133,7 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [gender, setGender] = useState<"men" | "women">("men");
+  const [clothingType, setClothingType] = useState<"tops" | "pants">("tops");
 
   const isValidInput = () => {
     const h = parseInt(height);
@@ -1124,13 +1147,16 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
     const w = parseInt(weight);
     const measurements = estimateBodyMeasurements(h, w, gender);
     const sizeResult = findBestSizeFromMeasurements(measurements, gender);
-    return { measurements, sizeResult };
+    const pantsSize = calculatePantsSize(measurements.waist);
+    return { measurements, sizeResult, pantsSize };
   };
 
   const handleSearch = () => {
     const data = getCalculatedData();
     if (data) {
-      onSearch(data.sizeResult.size, gender, data.measurements);
+      // Use pants size (number) or clothing size (letter) based on selection
+      const sizeToUse = clothingType === "pants" ? data.pantsSize.toString() : data.sizeResult.size;
+      onSearch(sizeToUse, gender, data.measurements);
       setIsOpen(false);
     }
   };
@@ -1190,6 +1216,31 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
             </div>
           </div>
           
+          {/* Clothing Type Selection */}
+          <div className="space-y-2">
+            <Label>{language === "ar" ? "نوع القطعة" : "Clothing type"}</Label>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant={clothingType === "tops" ? "default" : "outline"}
+                size="sm"
+                className="flex-1"
+                onClick={() => setClothingType("tops")}
+              >
+                {language === "ar" ? "👕 قمصان/بلوزات" : "👕 Tops/Shirts"}
+              </Button>
+              <Button
+                type="button"
+                variant={clothingType === "pants" ? "default" : "outline"}
+                size="sm"
+                className="flex-1"
+                onClick={() => setClothingType("pants")}
+              >
+                {language === "ar" ? "👖 بناطيل" : "👖 Pants"}
+              </Button>
+            </div>
+          </div>
+          
           {/* Height Input */}
           <div className="space-y-2">
             <Label htmlFor="search-height" className="text-base">
@@ -1234,45 +1285,73 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
                     {language === "ar" ? "قياساتك المتوقعة:" : "Your estimated measurements:"}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="bg-background rounded-lg p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {language === "ar" ? (gender === "women" ? "الصدر" : "الصدر") : (gender === "women" ? "Bust" : "Chest")}
-                    </p>
-                    <p className="font-bold text-lg">
-                      {gender === "women" ? calcData.measurements.bust : calcData.measurements.chest} cm
-                    </p>
+                
+                {/* Show different measurements based on clothing type */}
+                {clothingType === "tops" ? (
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-background rounded-lg p-2">
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? (gender === "women" ? "الصدر" : "الصدر") : (gender === "women" ? "Bust" : "Chest")}
+                      </p>
+                      <p className="font-bold text-lg">
+                        {gender === "women" ? calcData.measurements.bust : calcData.measurements.chest} cm
+                      </p>
+                    </div>
+                    <div className="bg-background rounded-lg p-2">
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "الخصر" : "Waist"}
+                      </p>
+                      <p className="font-bold text-lg">{calcData.measurements.waist} cm</p>
+                    </div>
+                    <div className="bg-background rounded-lg p-2">
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "الأرداف" : "Hips"}
+                      </p>
+                      <p className="font-bold text-lg">{calcData.measurements.hips} cm</p>
+                    </div>
                   </div>
-                  <div className="bg-background rounded-lg p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {language === "ar" ? "الخصر" : "Waist"}
-                    </p>
-                    <p className="font-bold text-lg">{calcData.measurements.waist} cm</p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 text-center">
+                    <div className="bg-background rounded-lg p-2">
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "الخصر" : "Waist"}
+                      </p>
+                      <p className="font-bold text-lg">{calcData.measurements.waist} cm</p>
+                    </div>
+                    <div className="bg-background rounded-lg p-2">
+                      <p className="text-xs text-muted-foreground">
+                        {language === "ar" ? "الأرداف" : "Hips"}
+                      </p>
+                      <p className="font-bold text-lg">{calcData.measurements.hips} cm</p>
+                    </div>
                   </div>
-                  <div className="bg-background rounded-lg p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {language === "ar" ? "الأرداف" : "Hips"}
-                    </p>
-                    <p className="font-bold text-lg">{calcData.measurements.hips} cm</p>
-                  </div>
-                </div>
+                )}
+                
                 <div className="flex items-center justify-center gap-2 pt-2 border-t">
-                  <Badge 
-                    variant={calcData.sizeResult.confidence === "high" ? "default" : "secondary"}
-                    className={cn(
-                      "text-lg px-4 py-1",
-                      calcData.sizeResult.confidence === "high" && "bg-green-600",
-                      calcData.sizeResult.confidence === "medium" && "bg-yellow-600",
-                      calcData.sizeResult.confidence === "low" && "bg-orange-600"
-                    )}
-                  >
-                    {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.sizeResult.size}
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">
-                    {calcData.sizeResult.confidence === "high" && (language === "ar" ? "دقة عالية" : "High accuracy")}
-                    {calcData.sizeResult.confidence === "medium" && (language === "ar" ? "دقة متوسطة" : "Medium accuracy")}
-                    {calcData.sizeResult.confidence === "low" && (language === "ar" ? "تقريبي" : "Approximate")}
-                  </span>
+                  {clothingType === "tops" ? (
+                    <>
+                      <Badge 
+                        variant={calcData.sizeResult.confidence === "high" ? "default" : "secondary"}
+                        className={cn(
+                          "text-lg px-4 py-1",
+                          calcData.sizeResult.confidence === "high" && "bg-green-600",
+                          calcData.sizeResult.confidence === "medium" && "bg-yellow-600",
+                          calcData.sizeResult.confidence === "low" && "bg-orange-600"
+                        )}
+                      >
+                        {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.sizeResult.size}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {calcData.sizeResult.confidence === "high" && (language === "ar" ? "دقة عالية" : "High accuracy")}
+                        {calcData.sizeResult.confidence === "medium" && (language === "ar" ? "دقة متوسطة" : "Medium accuracy")}
+                        {calcData.sizeResult.confidence === "low" && (language === "ar" ? "تقريبي" : "Approximate")}
+                      </span>
+                    </>
+                  ) : (
+                    <Badge className="text-xl px-6 py-2 bg-blue-600">
+                      {language === "ar" ? "مقاس البنطلون:" : "Pants size:"} {calcData.pantsSize}
+                    </Badge>
+                  )}
                 </div>
               </CardContent>
             </Card>
