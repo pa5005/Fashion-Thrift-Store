@@ -904,28 +904,43 @@ export function HeightWeightCalculator({ productSize, category, subCategory, onR
     }
     
     if (isPants) {
-      // Use pants sizing (numbers)
-      const measurements = estimateBodyMeasurements(h, w, gender);
-      const pantsSizeRange = calculatePantsSizeRange(measurements.waist);
-      const fit = checkPantsSizeFit(productSize, pantsSizeRange.min, pantsSizeRange.max, pantsSizeRange.primary);
+      // Use new pants sizing algorithm
+      if (gender === "men") {
+        const pantsSize = getMensPantsSize(h, w);
+        const fit = checkPantsSizeFit(productSize, pantsSize.waist - 2, pantsSize.waist + 2, pantsSize.waist);
+        
+        setResult({
+          recommendedSize: `W${pantsSize.waist} ${pantsSize.length}`,
+          fit,
+          confidence: "high",
+          isPants: true,
+        });
+        
+        onResult?.(fit.fits);
+      } else {
+        const pantsSize = getWomensPantsSize(h, w);
+        // Convert EU size to approximate waist for comparison
+        const approxWaist = (pantsSize.euSize - 6) / 2 + 24; // EU 38 ≈ W30
+        const fit = checkPantsSizeFit(productSize, approxWaist - 2, approxWaist + 2, approxWaist);
+        
+        setResult({
+          recommendedSize: `EU ${pantsSize.euSize} ${pantsSize.length}`,
+          fit,
+          confidence: "high",
+          isPants: true,
+        });
+        
+        onResult?.(fit.fits);
+      }
+    } else {
+      // Use new tops sizing algorithm
+      const topSize = getTopSize(h, w, gender);
+      const fit = checkSizeFit(productSize, topSize.size, gender);
       
       setResult({
-        recommendedSize: `${pantsSizeRange.min} - ${pantsSizeRange.max}`,
+        recommendedSize: topSize.sizeRange,
         fit,
         confidence: "high",
-        isPants: true,
-      });
-      
-      onResult?.(fit.fits);
-    } else {
-      // Use letter sizing (S, M, L, etc.)
-      const recommendation = calculateRecommendedSize(h, w, gender);
-      const fit = checkSizeFit(productSize, recommendation.size, gender);
-      
-      setResult({
-        recommendedSize: recommendation.size,
-        fit,
-        confidence: recommendation.confidence,
         isPants: false,
       });
       
@@ -1091,45 +1106,343 @@ export function HeightWeightCalculator({ productSize, category, subCategory, onR
   );
 }
 
-// Smart body measurement estimator from height and weight
-// Uses scientifically-based anthropometric regression formulas
-// Based on CDC NHANES data, clothing industry standards, and academic research
-// Sources: US Army anthropometric data (2012), European body measurement studies
+// =====================================================
+// NEW ALGORITHM - Based on practical height/weight tables
+// =====================================================
+
+// Men's Tops Size Chart (T-shirts, shirts, blouses)
+const MENS_TOPS_SIZES: { heightRange: [number, number]; weights: { min: number; max: number; size: string }[] }[] = [
+  { 
+    heightRange: [155, 169], // Short
+    weights: [
+      { min: 45, max: 56, size: "S" },
+      { min: 57, max: 67, size: "M" },
+      { min: 68, max: 78, size: "L" },
+      { min: 79, max: 92, size: "XL" },
+      { min: 93, max: 110, size: "XXL" },
+    ]
+  },
+  { 
+    heightRange: [170, 179], // Medium
+    weights: [
+      { min: 50, max: 62, size: "S" },
+      { min: 63, max: 72, size: "M" },
+      { min: 73, max: 82, size: "L" },
+      { min: 83, max: 95, size: "XL" },
+      { min: 96, max: 115, size: "XXL" },
+    ]
+  },
+  { 
+    heightRange: [180, 189], // Tall
+    weights: [
+      { min: 55, max: 67, size: "M" },
+      { min: 68, max: 77, size: "L" },
+      { min: 78, max: 90, size: "XL" },
+      { min: 91, max: 105, size: "XXL" },
+      { min: 106, max: 125, size: "3XL" },
+    ]
+  },
+  { 
+    heightRange: [190, 200], // Very Tall
+    weights: [
+      { min: 65, max: 75, size: "L" },
+      { min: 76, max: 88, size: "XL" },
+      { min: 89, max: 103, size: "XXL" },
+      { min: 104, max: 120, size: "3XL" },
+      { min: 121, max: 140, size: "4XL" },
+    ]
+  },
+];
+
+// Women's Tops Size Chart (blouses, shirts)
+const WOMENS_TOPS_SIZES: { heightRange: [number, number]; weights: { min: number; max: number; size: string }[] }[] = [
+  { 
+    heightRange: [145, 154], // Short
+    weights: [
+      { min: 40, max: 48, size: "XS" },
+      { min: 49, max: 56, size: "S" },
+      { min: 57, max: 65, size: "M" },
+      { min: 66, max: 75, size: "L" },
+      { min: 76, max: 90, size: "XL" },
+    ]
+  },
+  { 
+    heightRange: [155, 164], // Medium
+    weights: [
+      { min: 42, max: 51, size: "XS" },
+      { min: 52, max: 59, size: "S" },
+      { min: 60, max: 68, size: "M" },
+      { min: 69, max: 78, size: "L" },
+      { min: 79, max: 95, size: "XL" },
+    ]
+  },
+  { 
+    heightRange: [165, 174], // Tall
+    weights: [
+      { min: 45, max: 55, size: "S" },
+      { min: 56, max: 64, size: "M" },
+      { min: 65, max: 74, size: "L" },
+      { min: 75, max: 88, size: "XL" },
+      { min: 89, max: 110, size: "XXL" },
+    ]
+  },
+  { 
+    heightRange: [175, 185], // Very Tall
+    weights: [
+      { min: 50, max: 60, size: "M" },
+      { min: 61, max: 70, size: "L" },
+      { min: 71, max: 85, size: "XL" },
+      { min: 86, max: 105, size: "XXL" },
+      { min: 106, max: 125, size: "3XL" },
+    ]
+  },
+];
+
+// Men's Pants - Waist (W) based on height and weight
+const MENS_PANTS_WAIST: { heightRange: [number, number]; weights: { min: number; max: number; waist: number }[] }[] = [
+  { 
+    heightRange: [160, 169],
+    weights: [
+      { min: 50, max: 56, waist: 28 },
+      { min: 57, max: 65, waist: 30 },
+      { min: 66, max: 74, waist: 32 },
+      { min: 75, max: 85, waist: 34 },
+      { min: 86, max: 98, waist: 36 },
+      { min: 99, max: 112, waist: 38 },
+    ]
+  },
+  { 
+    heightRange: [170, 179],
+    weights: [
+      { min: 55, max: 62, waist: 28 },
+      { min: 63, max: 70, waist: 30 },
+      { min: 71, max: 78, waist: 32 },
+      { min: 79, max: 88, waist: 34 },
+      { min: 89, max: 100, waist: 36 },
+      { min: 101, max: 115, waist: 38 },
+    ]
+  },
+  { 
+    heightRange: [180, 189],
+    weights: [
+      { min: 60, max: 67, waist: 30 },
+      { min: 68, max: 75, waist: 32 },
+      { min: 76, max: 85, waist: 34 },
+      { min: 86, max: 97, waist: 36 },
+      { min: 98, max: 110, waist: 38 },
+      { min: 111, max: 125, waist: 40 },
+    ]
+  },
+  { 
+    heightRange: [190, 200],
+    weights: [
+      { min: 70, max: 78, waist: 32 },
+      { min: 79, max: 88, waist: 34 },
+      { min: 89, max: 100, waist: 36 },
+      { min: 101, max: 112, waist: 38 },
+      { min: 113, max: 130, waist: 40 },
+      { min: 131, max: 145, waist: 42 },
+    ]
+  },
+];
+
+// Men's Pants Length (Inseam) based on height
+function getMensPantsLength(height: number): string {
+  if (height >= 196) return "L38";
+  if (height >= 186) return "L36";
+  if (height >= 178) return "L34";
+  if (height >= 170) return "L32";
+  return "L30";
+}
+
+// Women's Pants - EU Size based on height and weight
+const WOMENS_PANTS_SIZE: { heightRange: [number, number]; weights: { min: number; max: number; euSize: number }[] }[] = [
+  { 
+    heightRange: [145, 154],
+    weights: [
+      { min: 40, max: 46, euSize: 32 },
+      { min: 47, max: 52, euSize: 34 },
+      { min: 53, max: 58, euSize: 36 },
+      { min: 59, max: 66, euSize: 38 },
+      { min: 67, max: 75, euSize: 40 },
+      { min: 76, max: 88, euSize: 42 },
+    ]
+  },
+  { 
+    heightRange: [155, 164],
+    weights: [
+      { min: 45, max: 52, euSize: 34 },
+      { min: 53, max: 58, euSize: 36 },
+      { min: 59, max: 65, euSize: 38 },
+      { min: 66, max: 73, euSize: 40 },
+      { min: 74, max: 82, euSize: 42 },
+      { min: 83, max: 95, euSize: 44 },
+    ]
+  },
+  { 
+    heightRange: [165, 174],
+    weights: [
+      { min: 48, max: 55, euSize: 36 },
+      { min: 56, max: 62, euSize: 38 },
+      { min: 63, max: 70, euSize: 40 },
+      { min: 71, max: 80, euSize: 42 },
+      { min: 81, max: 92, euSize: 44 },
+      { min: 93, max: 110, euSize: 46 },
+    ]
+  },
+  { 
+    heightRange: [175, 185],
+    weights: [
+      { min: 52, max: 60, euSize: 38 },
+      { min: 61, max: 68, euSize: 40 },
+      { min: 69, max: 78, euSize: 42 },
+      { min: 79, max: 90, euSize: 44 },
+      { min: 91, max: 105, euSize: 46 },
+      { min: 106, max: 125, euSize: 48 },
+    ]
+  },
+];
+
+// Women's Pants Length based on height
+function getWomensPantsLength(height: number): string {
+  if (height >= 181) return "L36";
+  if (height >= 173) return "L34";
+  if (height >= 165) return "L32";
+  if (height >= 155) return "L30";
+  return "L28";
+}
+
+// W to letter size conversion for men's pants
+function waistToLetterSize(waist: number): string {
+  if (waist === 28) return "S";
+  if (waist >= 30 && waist <= 32) return "M";
+  if (waist === 34) return "L";
+  if (waist === 36) return "XL";
+  if (waist === 38) return "XXL";
+  if (waist === 40) return "3XL";
+  if (waist === 42) return "4XL";
+  return "M";
+}
+
+// EU size to letter size conversion for women's pants  
+function euToLetterSize(euSize: number): string {
+  if (euSize === 32) return "XS";
+  if (euSize === 34) return "S";
+  if (euSize === 36) return "S";
+  if (euSize === 38) return "M";
+  if (euSize === 40) return "M";
+  if (euSize === 42) return "L";
+  if (euSize === 44) return "XL";
+  if (euSize === 46) return "XXL";
+  if (euSize === 48) return "3XL";
+  return "M";
+}
+
+// Get size from lookup table
+function findSizeInTable<T>(
+  table: { heightRange: [number, number]; weights: T[] }[],
+  height: number, 
+  weight: number,
+  getSizeFromWeight: (entry: T) => { min: number; max: number }
+): T | null {
+  // Find height range (extend boundaries for edge cases)
+  let heightEntry = table.find(e => height >= e.heightRange[0] && height <= e.heightRange[1]);
+  
+  // If not found, use closest range
+  if (!heightEntry) {
+    if (height < table[0].heightRange[0]) {
+      heightEntry = table[0];
+    } else {
+      heightEntry = table[table.length - 1];
+    }
+  }
+  
+  // Find weight range
+  for (const weightEntry of heightEntry.weights) {
+    const { min, max } = getSizeFromWeight(weightEntry);
+    if (weight >= min && weight <= max) {
+      return weightEntry;
+    }
+  }
+  
+  // If weight out of range, use closest
+  const weights = heightEntry.weights;
+  const firstWeight = getSizeFromWeight(weights[0]);
+  const lastWeight = getSizeFromWeight(weights[weights.length - 1]);
+  
+  if (weight < firstWeight.min) return weights[0];
+  if (weight > lastWeight.max) return weights[weights.length - 1];
+  
+  return null;
+}
+
+// Main function to get top size (shirts, blouses)
+function getTopSize(height: number, weight: number, gender: "men" | "women"): { size: string; sizeRange: string } {
+  const table = gender === "men" ? MENS_TOPS_SIZES : WOMENS_TOPS_SIZES;
+  const result = findSizeInTable(table, height, weight, (e) => ({ min: e.min, max: e.max }));
+  
+  if (!result) return { size: "M", sizeRange: "M - L" };
+  
+  const size = result.size;
+  const sizeOrder = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+  const idx = sizeOrder.indexOf(size);
+  
+  // Get range: current size and next size up (for flexibility)
+  const nextSize = idx < sizeOrder.length - 1 ? sizeOrder[idx + 1] : size;
+  
+  return { 
+    size, 
+    sizeRange: size === nextSize ? size : `${size} - ${nextSize}` 
+  };
+}
+
+// Main function to get men's pants size
+function getMensPantsSize(height: number, weight: number): { waist: number; length: string; letterSize: string; sizeRange: string } {
+  const result = findSizeInTable(MENS_PANTS_WAIST, height, weight, (e) => ({ min: e.min, max: e.max }));
+  
+  const waist = result?.waist || 32;
+  const length = getMensPantsLength(height);
+  const letterSize = waistToLetterSize(waist);
+  
+  // Next waist size for range
+  const nextWaist = waist + 2;
+  const nextLetter = waistToLetterSize(nextWaist);
+  const sizeRange = letterSize === nextLetter ? `W${waist}` : `W${waist} - W${nextWaist}`;
+  
+  return { waist, length, letterSize, sizeRange };
+}
+
+// Main function to get women's pants size
+function getWomensPantsSize(height: number, weight: number): { euSize: number; length: string; letterSize: string; sizeRange: string } {
+  const result = findSizeInTable(WOMENS_PANTS_SIZE, height, weight, (e) => ({ min: e.min, max: e.max }));
+  
+  const euSize = result?.euSize || 38;
+  const length = getWomensPantsLength(height);
+  const letterSize = euToLetterSize(euSize);
+  
+  // Next EU size for range
+  const nextEU = euSize + 2;
+  const nextLetter = euToLetterSize(nextEU);
+  const sizeRange = letterSize === nextLetter ? `EU ${euSize}` : `EU ${euSize} - EU ${nextEU}`;
+  
+  return { euSize, length, letterSize, sizeRange };
+}
+
+// Legacy function for body measurements (still used in some places)
 function estimateBodyMeasurements(height: number, weight: number, gender: "men" | "women") {
-  // Calculate BMI for better estimation
   const bmi = weight / Math.pow(height / 100, 2);
   
   if (gender === "women") {
-    // Women's anthropometric formulas (based on NHANES and clothing industry data)
-    // Bust correlates strongly with weight and moderately with height
-    // Formula derived from regression analysis of body measurement databases
     const bust = Math.round(50 + weight * 0.50 + height * 0.08);
-    
-    // Waist uses corrected Waist-to-Height Ratio method
-    // Women typically have WHtR about 0.02 lower than men at same BMI
-    // Based on empirical data: 165/55kg→68cm, 165/70kg→78cm
     const whtr = 0.20 + 0.01 * bmi;
     const waist = Math.round(height * whtr);
-    
-    // Hips for women are typically 18-25cm more than waist (hourglass shape)
     const hips = Math.round(waist + 18 + bmi * 0.4);
-    
     return { bust, waist, hips };
   } else {
-    // Men's anthropometric formulas (based on military and civilian databases)
-    // Chest = base + height factor + weight factor
-    // Empirically derived: 180cm/70kg → 97cm, 180cm/90kg → 107cm
     const chest = Math.round(44 + height * 0.10 + weight * 0.50);
-    
-    // Waist uses corrected Waist-to-Height Ratio method
-    // Based on empirical data: 180/70kg→80cm, 180/90kg→95cm
-    // WHtR = 0.22 + 0.01 * BMI gives accurate results for healthy to overweight range
     const whtr = 0.22 + 0.01 * bmi;
     const waist = Math.round(height * whtr);
-    
-    // Hips for men are typically 6-12cm more than waist
     const hips = Math.round(waist + 6 + bmi * 0.3);
-    
     return { chest, waist, hips };
   }
 }
@@ -1329,18 +1642,26 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
     if (!isValidInput()) return null;
     const h = parseInt(height);
     const w = parseInt(weight);
-    const measurements = estimateBodyMeasurements(h, w, gender);
-    const sizeResult = findBestSizeFromMeasurements(measurements, gender);
-    const pantsSizeRange = calculatePantsSizeRange(measurements.waist);
-    return { measurements, sizeResult, pantsSizeRange };
+    
+    // Get top size using new algorithm
+    const topSize = getTopSize(h, w, gender);
+    
+    // Get pants size using new algorithm (different for men vs women)
+    const pantsSize = gender === "men" 
+      ? getMensPantsSize(h, w)
+      : getWomensPantsSize(h, w);
+    
+    return { topSize, pantsSize, height: h, weight: w };
   };
 
   const handleSearch = () => {
     const data = getCalculatedData();
     if (data) {
-      // Use pants size (primary number) or clothing size (letter) based on selection
-      const sizeToUse = clothingType === "pants" ? data.pantsSizeRange.primary.toString() : data.sizeResult.size;
-      onSearch(sizeToUse, gender, data.measurements);
+      // Use pants letter size or top size based on selection
+      const sizeToUse = clothingType === "pants" 
+        ? (gender === "men" ? (data.pantsSize as ReturnType<typeof getMensPantsSize>).waist.toString() : data.pantsSize.letterSize)
+        : data.topSize.size;
+      onSearch(sizeToUse, gender, { waist: 0, hips: 0 });
       setIsOpen(false);
     }
   };
@@ -1459,91 +1780,67 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
             />
           </div>
           
-          {/* Show calculated measurements */}
+          {/* Show calculated size */}
           {calcData && (
             <Card className="border-primary/20 bg-primary/5">
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-center gap-2 mb-2">
                   <Calculator className="w-4 h-4 text-primary" />
                   <span className="font-semibold text-sm">
-                    {language === "ar" ? "قياساتك المتوقعة:" : "Your estimated measurements:"}
+                    {language === "ar" ? "مقاسك المناسب:" : "Your recommended size:"}
                   </span>
                 </div>
                 
-                {/* Show different measurements based on clothing type */}
+                {/* Show size based on clothing type */}
                 {clothingType === "tops" ? (
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="bg-background rounded-lg p-2">
-                      <p className="text-xs text-muted-foreground">
-                        {language === "ar" ? (gender === "women" ? "الصدر" : "الصدر") : (gender === "women" ? "Bust" : "Chest")}
-                      </p>
-                      <p className="font-bold text-lg">
-                        {gender === "women" ? calcData.measurements.bust : calcData.measurements.chest} cm
-                      </p>
+                  <div className="flex flex-col items-center gap-2">
+                    <Badge className="text-2xl px-8 py-3 bg-green-600">
+                      {calcData.topSize.sizeRange}
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">
+                      {language === "ar" 
+                        ? `المقاس الأمثل: ${calcData.topSize.size}` 
+                        : `Best fit: ${calcData.topSize.size}`}
+                    </span>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {language === "ar" 
+                        ? `(${calcData.height}سم / ${calcData.weight}كغ)`
+                        : `(${calcData.height}cm / ${calcData.weight}kg)`}
                     </div>
-                    <div className="bg-background rounded-lg p-2">
-                      <p className="text-xs text-muted-foreground">
-                        {language === "ar" ? "الخصر" : "Waist"}
-                      </p>
-                      <p className="font-bold text-lg">{calcData.measurements.waist} cm</p>
-                    </div>
-                    <div className="bg-background rounded-lg p-2">
-                      <p className="text-xs text-muted-foreground">
-                        {language === "ar" ? "الأرداف" : "Hips"}
-                      </p>
-                      <p className="font-bold text-lg">{calcData.measurements.hips} cm</p>
+                  </div>
+                ) : gender === "men" ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <Badge className="text-2xl px-8 py-3 bg-blue-600">
+                      W{(calcData.pantsSize as ReturnType<typeof getMensPantsSize>).waist} {(calcData.pantsSize as ReturnType<typeof getMensPantsSize>).length}
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">
+                      {language === "ar" 
+                        ? `بالحروف: ${calcData.pantsSize.letterSize}` 
+                        : `Letter size: ${calcData.pantsSize.letterSize}`}
+                    </span>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {language === "ar" 
+                        ? `(${calcData.height}سم / ${calcData.weight}كغ)`
+                        : `(${calcData.height}cm / ${calcData.weight}kg)`}
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2 text-center">
-                    <div className="bg-background rounded-lg p-2">
-                      <p className="text-xs text-muted-foreground">
-                        {language === "ar" ? "الخصر" : "Waist"}
-                      </p>
-                      <p className="font-bold text-lg">{calcData.measurements.waist} cm</p>
-                    </div>
-                    <div className="bg-background rounded-lg p-2">
-                      <p className="text-xs text-muted-foreground">
-                        {language === "ar" ? "الأرداف" : "Hips"}
-                      </p>
-                      <p className="font-bold text-lg">{calcData.measurements.hips} cm</p>
+                  <div className="flex flex-col items-center gap-2">
+                    <Badge className="text-2xl px-8 py-3 bg-pink-600">
+                      EU {(calcData.pantsSize as ReturnType<typeof getWomensPantsSize>).euSize} {(calcData.pantsSize as ReturnType<typeof getWomensPantsSize>).length}
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">
+                      {language === "ar" 
+                        ? `بالحروف: ${calcData.pantsSize.letterSize}` 
+                        : `Letter size: ${calcData.pantsSize.letterSize}`}
+                    </span>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {language === "ar" 
+                        ? `(${calcData.height}سم / ${calcData.weight}كغ)`
+                        : `(${calcData.height}cm / ${calcData.weight}kg)`}
                     </div>
                   </div>
                 )}
-                
-                <div className="flex items-center justify-center gap-2 pt-2 border-t">
-                  {clothingType === "tops" ? (
-                    <div className="flex flex-col items-center gap-1">
-                      <Badge 
-                        variant={calcData.sizeResult.confidence === "high" ? "default" : "secondary"}
-                        className={cn(
-                          "text-xl px-6 py-2",
-                          calcData.sizeResult.confidence === "high" && "bg-green-600",
-                          calcData.sizeResult.confidence === "medium" && "bg-yellow-600",
-                          calcData.sizeResult.confidence === "low" && "bg-orange-600"
-                        )}
-                      >
-                        {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.sizeResult.minSize} - {calcData.sizeResult.maxSize}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {language === "ar" 
-                          ? `المقاس الأمثل: ${calcData.sizeResult.size}` 
-                          : `Best fit: ${calcData.sizeResult.size}`}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-1">
-                      <Badge className="text-xl px-6 py-2 bg-blue-600">
-                        {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.pantsSizeRange.min} - {calcData.pantsSizeRange.max}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {language === "ar" 
-                          ? `المقاس الأمثل: ${calcData.pantsSizeRange.primary}` 
-                          : `Best fit: ${calcData.pantsSizeRange.primary}`}
-                      </span>
-                    </div>
-                  )}
-                </div>
               </CardContent>
             </Card>
           )}
