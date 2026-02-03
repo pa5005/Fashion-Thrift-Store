@@ -779,6 +779,18 @@ function calculateRecommendedSize(
   return { size: bestMatch.size, confidence };
 }
 
+// Check if product is pants based on subCategory
+function isPantsProduct(subCategory?: string): boolean {
+  if (!subCategory) return false;
+  const pantsKeywords = [
+    'pants', 'jeans', 'trousers', 'shorts', 'bottoms', 'skirt',
+    'بنطلون', 'بنطال', 'جينز', 'شورت', 'تنورة', 'سروال'
+  ];
+  const lower = subCategory.toLowerCase();
+  return pantsKeywords.some(keyword => lower.includes(keyword));
+}
+
+// Check fit for letter sizes (S, M, L, etc.)
 function checkSizeFit(
   productSize: string,
   recommendedSize: string,
@@ -807,13 +819,52 @@ function checkSizeFit(
   }
 }
 
+// Check fit for pants sizes (numeric: 28, 30, 32, etc.)
+function checkPantsSizeFit(
+  productSize: string,
+  recommendedMin: number,
+  recommendedMax: number,
+  recommendedPrimary: number
+): { fits: boolean; message: string; messageAr: string; level: "perfect" | "good" | "loose" | "tight" | "no" } {
+  // Parse the product size as a number
+  const productNum = parseInt(productSize);
+  
+  if (isNaN(productNum)) {
+    return { fits: true, message: "Size format not comparable", messageAr: "لا يمكن مقارنة المقاس", level: "good" };
+  }
+  
+  // Check if product size is within the recommended range
+  if (productNum === recommendedPrimary) {
+    return { fits: true, message: "Perfect fit for you!", messageAr: "مقاسك المثالي!", level: "perfect" };
+  } else if (productNum >= recommendedMin && productNum <= recommendedMax) {
+    if (productNum > recommendedPrimary) {
+      return { fits: true, message: "Slightly loose, comfortable fit", messageAr: "واسع قليلاً، مريح", level: "loose" };
+    } else {
+      return { fits: true, message: "Slightly fitted, may be snug", messageAr: "ضيق قليلاً، قد يكون ملتصق", level: "tight" };
+    }
+  } else if (productNum > recommendedMax) {
+    const diff = productNum - recommendedMax;
+    if (diff <= 2) {
+      return { fits: true, message: "Loose fit", messageAr: "واسع", level: "loose" };
+    }
+    return { fits: false, message: "Too large for you", messageAr: "كبير جداً عليك", level: "no" };
+  } else {
+    const diff = recommendedMin - productNum;
+    if (diff <= 2) {
+      return { fits: true, message: "Tight fit", messageAr: "ضيق", level: "tight" };
+    }
+    return { fits: false, message: "Too small for you", messageAr: "صغير جداً عليك", level: "no" };
+  }
+}
+
 interface HeightWeightCalculatorProps {
   productSize: string;
   category: "men" | "women" | "free";
+  subCategory?: string;
   onResult?: (fits: boolean) => void;
 }
 
-export function HeightWeightCalculator({ productSize, category, onResult }: HeightWeightCalculatorProps) {
+export function HeightWeightCalculator({ productSize, category, subCategory, onResult }: HeightWeightCalculatorProps) {
   const { language } = useLanguage();
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
@@ -822,8 +873,12 @@ export function HeightWeightCalculator({ productSize, category, onResult }: Heig
     recommendedSize: string;
     fit: ReturnType<typeof checkSizeFit>;
     confidence: string;
+    isPants: boolean;
   } | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  
+  // Detect if product is pants
+  const isPants = isPantsProduct(subCategory);
 
   const handleCalculate = () => {
     const h = parseFloat(height);
@@ -833,16 +888,34 @@ export function HeightWeightCalculator({ productSize, category, onResult }: Heig
       return;
     }
     
-    const recommendation = calculateRecommendedSize(h, w, gender);
-    const fit = checkSizeFit(productSize, recommendation.size, gender);
-    
-    setResult({
-      recommendedSize: recommendation.size,
-      fit,
-      confidence: recommendation.confidence,
-    });
-    
-    onResult?.(fit.fits);
+    if (isPants) {
+      // Use pants sizing (numbers)
+      const measurements = estimateBodyMeasurements(h, w, gender);
+      const pantsSizeRange = calculatePantsSizeRange(measurements.waist);
+      const fit = checkPantsSizeFit(productSize, pantsSizeRange.min, pantsSizeRange.max, pantsSizeRange.primary);
+      
+      setResult({
+        recommendedSize: `${pantsSizeRange.min} - ${pantsSizeRange.max}`,
+        fit,
+        confidence: "high",
+        isPants: true,
+      });
+      
+      onResult?.(fit.fits);
+    } else {
+      // Use letter sizing (S, M, L, etc.)
+      const recommendation = calculateRecommendedSize(h, w, gender);
+      const fit = checkSizeFit(productSize, recommendation.size, gender);
+      
+      setResult({
+        recommendedSize: recommendation.size,
+        fit,
+        confidence: recommendation.confidence,
+        isPants: false,
+      });
+      
+      onResult?.(fit.fits);
+    }
   };
 
   const isValidInput = () => {

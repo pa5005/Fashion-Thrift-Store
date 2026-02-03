@@ -371,7 +371,8 @@ export default function ProductDetail() {
             <div className="mb-4 sm:mb-6">
               <HeightWeightCalculator 
                 productSize={product.size} 
-                category={product.category as "men" | "women" | "free"} 
+                category={product.category as "men" | "women" | "free"}
+                subCategory={product.subCategory}
               />
             </div>
 
