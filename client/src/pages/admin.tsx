@@ -1350,6 +1350,7 @@ const DashboardContent = () => (
   const OrdersContent = () => {
     const [selectedOrder, setSelectedOrder] = useState<OrderWithItems | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
     const statusCounts = {
       total: ordersList.length,
@@ -1746,7 +1747,8 @@ const DashboardContent = () => (
                                 <img 
                                   src={productImage} 
                                   alt={language === "ar" ? item.nameAr : item.name}
-                                  className="w-16 h-16 object-cover rounded-md border border-border flex-shrink-0"
+                                  className="w-16 h-16 object-cover rounded-md border border-border flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                                  onClick={() => setZoomedImage(productImage)}
                                 />
                               ) : (
                                 <div className="w-16 h-16 rounded-md border border-border flex-shrink-0 bg-muted flex items-center justify-center">
@@ -1795,6 +1797,18 @@ const DashboardContent = () => (
                   </DialogClose>
                 </DialogFooter>
               </>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={!!zoomedImage} onOpenChange={() => setZoomedImage(null)}>
+          <DialogContent className="max-w-3xl p-2">
+            {zoomedImage && (
+              <img 
+                src={zoomedImage} 
+                alt="Product"
+                className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+              />
             )}
           </DialogContent>
         </Dialog>
