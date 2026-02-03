@@ -1032,14 +1032,16 @@ function estimateBodyMeasurements(height: number, weight: number, gender: "men" 
   }
 }
 
-// Find best matching size from our size database using body measurements
+// Find best matching size range from our size database using body measurements
 function findBestSizeFromMeasurements(
   measurements: { bust?: number; chest?: number; waist: number; hips: number },
   gender: "men" | "women"
-): { size: string; confidence: "high" | "medium" | "low"; matchDetails: string } {
+): { size: string; minSize: string; maxSize: string; confidence: "high" | "medium" | "low"; matchDetails: string } {
   const sizeData = gender === "women" ? SIZE_DATABASE.women.clothing : SIZE_DATABASE.men.clothing;
+  const sizeOrder = ["XS", "S", "M", "L", "XL", "XXL", "3XL"];
   
-  let bestMatch = { size: "M", score: Infinity, details: "" };
+  // Calculate scores for all sizes
+  const sizeScores: { size: string; score: number; details: string }[] = [];
   
   for (const sizeEntry of sizeData) {
     let score = 0;
@@ -1049,7 +1051,7 @@ function findBestSizeFromMeasurements(
       const bustRange = sizeEntry.bust as number[];
       const bustMid = (bustRange[0] + bustRange[1]) / 2;
       const bustDiff = Math.abs(measurements.bust - bustMid);
-      score += bustDiff * 2; // Bust is important for women
+      score += bustDiff * 2;
       if (measurements.bust >= bustRange[0] && measurements.bust <= bustRange[1]) {
         details.push("bust:perfect");
       }
@@ -1059,7 +1061,7 @@ function findBestSizeFromMeasurements(
       const chestRange = sizeEntry.chest as number[];
       const chestMid = (chestRange[0] + chestRange[1]) / 2;
       const chestDiff = Math.abs(measurements.chest - chestMid);
-      score += chestDiff * 2; // Chest is important for men
+      score += chestDiff * 2;
       if (measurements.chest >= chestRange[0] && measurements.chest <= chestRange[1]) {
         details.push("chest:perfect");
       }
@@ -1081,20 +1083,38 @@ function findBestSizeFromMeasurements(
       details.push("hips:perfect");
     }
     
-    if (score < bestMatch.score) {
-      bestMatch = { 
-        size: sizeEntry.standard, 
-        score, 
-        details: details.join(", ") 
-      };
-    }
+    sizeScores.push({
+      size: sizeEntry.standard,
+      score,
+      details: details.join(", ")
+    });
   }
   
-  // Determine confidence based on score
+  // Sort by score (lowest = best fit)
+  sizeScores.sort((a, b) => a.score - b.score);
+  
+  const bestMatch = sizeScores[0];
+  const bestIndex = sizeOrder.indexOf(bestMatch.size);
+  
+  // Calculate range - include adjacent sizes for flexibility
+  let minIndex = Math.max(0, bestIndex - 1);
+  let maxIndex = Math.min(sizeOrder.length - 1, bestIndex + 1);
+  
+  // Make sure we only include sizes that exist in our database
+  const availableSizes = sizeScores.map(s => s.size);
+  while (minIndex < bestIndex && !availableSizes.includes(sizeOrder[minIndex])) {
+    minIndex++;
+  }
+  while (maxIndex > bestIndex && !availableSizes.includes(sizeOrder[maxIndex])) {
+    maxIndex--;
+  }
+  
   const confidence = bestMatch.score < 10 ? "high" : bestMatch.score < 25 ? "medium" : "low";
   
   return { 
-    size: bestMatch.size, 
+    size: bestMatch.size,
+    minSize: sizeOrder[minIndex],
+    maxSize: sizeOrder[maxIndex],
     confidence, 
     matchDetails: bestMatch.details || "approximate" 
   };
@@ -1356,24 +1376,24 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
                 
                 <div className="flex items-center justify-center gap-2 pt-2 border-t">
                   {clothingType === "tops" ? (
-                    <>
+                    <div className="flex flex-col items-center gap-1">
                       <Badge 
                         variant={calcData.sizeResult.confidence === "high" ? "default" : "secondary"}
                         className={cn(
-                          "text-lg px-4 py-1",
+                          "text-xl px-6 py-2",
                           calcData.sizeResult.confidence === "high" && "bg-green-600",
                           calcData.sizeResult.confidence === "medium" && "bg-yellow-600",
                           calcData.sizeResult.confidence === "low" && "bg-orange-600"
                         )}
                       >
-                        {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.sizeResult.size}
+                        {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.sizeResult.minSize} - {calcData.sizeResult.maxSize}
                       </Badge>
                       <span className="text-xs text-muted-foreground">
-                        {calcData.sizeResult.confidence === "high" && (language === "ar" ? "دقة عالية" : "High accuracy")}
-                        {calcData.sizeResult.confidence === "medium" && (language === "ar" ? "دقة متوسطة" : "Medium accuracy")}
-                        {calcData.sizeResult.confidence === "low" && (language === "ar" ? "تقريبي" : "Approximate")}
+                        {language === "ar" 
+                          ? `المقاس الأمثل: ${calcData.sizeResult.size}` 
+                          : `Best fit: ${calcData.sizeResult.size}`}
                       </span>
-                    </>
+                    </div>
                   ) : (
                     <div className="flex flex-col items-center gap-1">
                       <Badge className="text-xl px-6 py-2 bg-blue-600">
