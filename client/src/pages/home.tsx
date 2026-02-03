@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ProductGrid } from "@/components/product-grid";
 import { BodySizeSearch } from "@/components/SmartSizeSystem";
-import { ArrowLeft, ArrowRight, Sparkles, Truck, RefreshCcw, ShieldCheck, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles, Truck, RefreshCcw, ShieldCheck, Search, X, Wallet } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { cn } from "@/lib/utils";
@@ -139,6 +139,11 @@ export default function Home() {
       description: t.features.qualityDesc,
     },
     {
+      icon: Wallet,
+      title: t.features.payment,
+      description: t.features.paymentDesc,
+    },
+    {
       icon: Truck,
       title: t.features.delivery,
       description: t.features.deliveryDesc,
@@ -147,11 +152,6 @@ export default function Home() {
       icon: RefreshCcw,
       title: t.features.prices,
       description: t.features.pricesDesc,
-    },
-    {
-      icon: ShieldCheck,
-      title: t.features.quality,
-      description: t.features.qualityDesc,
     },
   ];
 

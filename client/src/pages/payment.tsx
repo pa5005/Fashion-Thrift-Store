@@ -1,137 +1,132 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLanguage } from "@/contexts/language-context";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { CreditCard, Wallet, DollarSign, Shield, FileText, CheckCircle } from "lucide-react";
+import { Wallet, Truck, Shield, CheckCircle, MapPin } from "lucide-react";
 
 export default function PaymentPolicy() {
   const { language } = useLanguage();
   const isArabic = language === "ar";
 
   useDocumentTitle(
-    isArabic ? "سياسة الدفع | أسد ستور" : "Payment Policy | ASAD STORE",
+    isArabic ? "طريقة الدفع | أسد ستور" : "Payment Method | ASAD STORE",
     isArabic
-      ? "تعرف على طرق الدفع المتاحة وسياسة الدفع في أسد ستور"
-      : "Learn about available payment methods and payment policy at ASAD STORE"
+      ? "الدفع عند الاستلام - ادفع كاش عند استلام طلبك"
+      : "Cash on Delivery - Pay cash when you receive your order"
   );
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl" data-testid="page-payment">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-3 text-2xl">
-            <CreditCard className="w-6 h-6 text-primary" />
-            {isArabic ? "سياسة الدفع" : "Payment Policy"}
+        <CardHeader className="text-center pb-2">
+          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-500/20 to-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+            <Wallet className="w-10 h-10 text-green-600 dark:text-green-400" />
+          </div>
+          <CardTitle className="text-2xl md:text-3xl">
+            {isArabic ? "الدفع عند الاستلام" : "Cash on Delivery"}
           </CardTitle>
-          <p className="text-sm text-muted-foreground mt-2">
-            {isArabic ? "آخر تحديث: يناير 2026" : "Last updated: January 2026"}
+          <p className="text-lg text-muted-foreground mt-2">
+            {isArabic 
+              ? "ادفع كاش عند استلام طلبك - بكل سهولة وأمان" 
+              : "Pay cash when you receive your order - easy and secure"}
           </p>
         </CardHeader>
-        <CardContent className="space-y-8">
-          <section data-testid="section-payment-methods">
-            <div className="flex items-center gap-2 mb-3">
-              <Wallet className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold">
-                {isArabic ? "طرق الدفع المتاحة" : "Accepted Payment Methods"}
-              </h2>
-            </div>
-            <div className="text-muted-foreground space-y-2">
-              <p>
+        <CardContent className="space-y-8 pt-6">
+          
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-gradient-to-br from-green-500/5 to-emerald-500/5 border border-green-500/10 rounded-xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                  <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
+                </div>
+                <h3 className="font-semibold text-lg">
+                  {isArabic ? "لا تحتاج بطاقة بنكية" : "No Credit Card Needed"}
+                </h3>
+              </div>
+              <p className="text-muted-foreground">
                 {isArabic
-                  ? "نقبل طرق الدفع التالية:"
-                  : "We accept the following payment methods:"}
+                  ? "لا نحتاج أي معلومات بنكية أو بطاقات ائتمان. فقط اطلب واستلم وادفع كاش!"
+                  : "No bank information or credit cards required. Just order, receive, and pay cash!"}
               </p>
-              <ul className="list-disc list-inside space-y-1 ps-4">
-                <li>
-                  <span className="font-medium">{isArabic ? "الدفع عند الاستلام (كاش)" : "Cash on Delivery (COD)"}</span>
-                  <span className="text-sm block ps-6">
-                    {isArabic
-                      ? "ادفع نقداً عند استلام طلبك"
-                      : "Pay in cash when you receive your order"}
-                  </span>
-                </li>
-                <li>
-                  <span className="font-medium">{isArabic ? "التحويل البنكي" : "Bank Transfer"}</span>
-                  <span className="text-sm block ps-6">
-                    {isArabic
-                      ? "حول المبلغ إلى حسابنا البنكي قبل الشحن"
-                      : "Transfer the amount to our bank account before shipping"}
-                  </span>
-                </li>
-              </ul>
             </div>
-          </section>
 
-          <section data-testid="section-currency">
-            <div className="flex items-center gap-2 mb-3">
-              <DollarSign className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold">
-                {isArabic ? "العملة" : "Currency"}
-              </h2>
-            </div>
-            <p className="text-muted-foreground">
-              {isArabic
-                ? "جميع الأسعار معروضة بالدينار الأردني (JOD). هذه هي العملة الوحيدة المقبولة للمعاملات على موقعنا."
-                : "All prices are displayed in Jordanian Dinar (JOD). This is the only currency accepted for transactions on our website."}
-            </p>
-          </section>
-
-          <section data-testid="section-payment-security">
-            <div className="flex items-center gap-2 mb-3">
-              <Shield className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold">
-                {isArabic ? "أمان الدفع" : "Payment Security"}
-              </h2>
-            </div>
-            <p className="text-muted-foreground">
-              {isArabic
-                ? "نحرص على أمان معاملاتك. في حالة الدفع عند الاستلام، لا نحتاج إلى أي معلومات مالية حساسة. في حالة التحويل البنكي، نوفر تفاصيل حسابنا البنكي الرسمي فقط ولا نطلب أبداً معلومات حسابك البنكي."
-                : "We prioritize the security of your transactions. For cash on delivery, we don't require any sensitive financial information. For bank transfers, we only provide our official bank account details and never ask for your bank account information."}
-            </p>
-          </section>
-
-          <section data-testid="section-invoice">
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold">
-                {isArabic ? "الفاتورة والإيصال" : "Invoice & Receipt"}
-              </h2>
-            </div>
-            <p className="text-muted-foreground">
-              {isArabic
-                ? "ستتلقى إيصالاً إلكترونياً عبر البريد الإلكتروني بعد تأكيد طلبك. كما سيتم تسليمك فاتورة مطبوعة مع طلبك عند التوصيل. يرجى الاحتفاظ بالفاتورة كإثبات للشراء في حالة الإرجاع أو الاستبدال."
-                : "You will receive an electronic receipt via email after your order is confirmed. A printed invoice will also be delivered with your order. Please keep the invoice as proof of purchase for returns or exchanges."}
-            </p>
-          </section>
-
-          <section data-testid="section-payment-confirmation">
-            <div className="flex items-center gap-2 mb-3">
-              <CheckCircle className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold">
-                {isArabic ? "تأكيد الدفع" : "Payment Confirmation"}
-              </h2>
-            </div>
-            <div className="text-muted-foreground space-y-2">
-              <p>
+            <div className="bg-gradient-to-br from-blue-500/5 to-cyan-500/5 border border-blue-500/10 rounded-xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
+                  <Shield className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                </div>
+                <h3 className="font-semibold text-lg">
+                  {isArabic ? "آمن ومضمون" : "Safe & Secure"}
+                </h3>
+              </div>
+              <p className="text-muted-foreground">
                 {isArabic
-                  ? "طريقة تأكيد الدفع تعتمد على طريقة الدفع المختارة:"
-                  : "Payment confirmation depends on the selected payment method:"}
+                  ? "تفحص المنتج قبل الدفع. إذا لم يعجبك، لا تدفع!"
+                  : "Inspect your product before paying. If you don't like it, don't pay!"}
               </p>
-              <ul className="list-disc list-inside space-y-1 ps-4">
-                <li>
-                  <span className="font-medium">{isArabic ? "الدفع عند الاستلام:" : "Cash on Delivery:"}</span>
-                  {isArabic
-                    ? " يتم تأكيد الطلب فوراً ويبدأ التجهيز"
-                    : " Order is confirmed immediately and processing begins"}
-                </li>
-                <li>
-                  <span className="font-medium">{isArabic ? "التحويل البنكي:" : "Bank Transfer:"}</span>
-                  {isArabic
-                    ? " يتم تأكيد الطلب بعد التحقق من استلام التحويل (خلال 1-2 يوم عمل)"
-                    : " Order is confirmed after verifying the transfer receipt (within 1-2 business days)"}
-                </li>
-              </ul>
             </div>
-          </section>
+
+            <div className="bg-gradient-to-br from-purple-500/5 to-pink-500/5 border border-purple-500/10 rounded-xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center">
+                  <Truck className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                </div>
+                <h3 className="font-semibold text-lg">
+                  {isArabic ? "توصيل لكل الأردن" : "Delivery to All Jordan"}
+                </h3>
+              </div>
+              <p className="text-muted-foreground">
+                {isArabic
+                  ? "نوصل لجميع المحافظات. عمان 1-2 أيام، باقي المناطق 3-5 أيام."
+                  : "We deliver to all governorates. Amman 1-2 days, other areas 3-5 days."}
+              </p>
+            </div>
+
+            <div className="bg-gradient-to-br from-amber-500/5 to-orange-500/5 border border-amber-500/10 rounded-xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center">
+                  <MapPin className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+                </div>
+                <h3 className="font-semibold text-lg">
+                  {isArabic ? "رسوم الشحن" : "Shipping Fees"}
+                </h3>
+              </div>
+              <p className="text-muted-foreground">
+                {isArabic
+                  ? "رسوم التوصيل 2 دينار فقط. مجاني للطلبات فوق 30 دينار!"
+                  : "Delivery fee only 2 JOD. Free shipping on orders over 30 JOD!"}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-r from-primary/5 to-accent/5 border border-primary/10 rounded-xl p-6 text-center">
+            <h3 className="font-bold text-xl mb-3">
+              {isArabic ? "كيف يعمل الدفع عند الاستلام؟" : "How Does Cash on Delivery Work?"}
+            </h3>
+            <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8 mt-6">
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg mb-2">1</div>
+                <p className="text-sm font-medium">{isArabic ? "اختر منتجاتك" : "Choose Products"}</p>
+              </div>
+              <div className="hidden md:block w-12 h-0.5 bg-primary/20"></div>
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg mb-2">2</div>
+                <p className="text-sm font-medium">{isArabic ? "أدخل عنوانك" : "Enter Address"}</p>
+              </div>
+              <div className="hidden md:block w-12 h-0.5 bg-primary/20"></div>
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg mb-2">3</div>
+                <p className="text-sm font-medium">{isArabic ? "استلم وادفع كاش" : "Receive & Pay Cash"}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center text-sm text-muted-foreground">
+            <p>
+              {isArabic 
+                ? "* العملة المستخدمة: الدينار الأردني (JOD). ستتلقى فاتورة مع طلبك."
+                : "* Currency: Jordanian Dinar (JOD). You will receive an invoice with your order."}
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

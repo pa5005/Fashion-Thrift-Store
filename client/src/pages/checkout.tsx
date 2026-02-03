@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle, ArrowLeft, ArrowRight, Mail } from "lucide-react";
+import { CheckCircle, ArrowLeft, ArrowRight, Mail, Wallet } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { useCart } from "@/contexts/cart-context";
@@ -449,6 +449,24 @@ export default function CheckoutPage() {
                     {language === "ar" ? "تعديل السلة" : "Edit Cart"}
                   </Button>
                 </Link>
+
+                <div className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/20 rounded-lg p-4 mt-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                      <Wallet className="w-5 h-5 text-green-600 dark:text-green-400" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-green-700 dark:text-green-300">
+                        {language === "ar" ? "الدفع عند الاستلام" : "Cash on Delivery"}
+                      </p>
+                      <p className="text-sm text-green-600/80 dark:text-green-400/80">
+                        {language === "ar" 
+                          ? "ادفع كاش عند استلام طلبك - لا حاجة لبطاقة بنكية" 
+                          : "Pay cash when you receive your order - no credit card needed"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>

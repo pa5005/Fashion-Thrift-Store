@@ -73,6 +73,8 @@ export const translations = {
       pricesDesc: "أفضل الأسعار في السوق لملابس الثريفت",
       delivery: "توصيل سريع",
       deliveryDesc: "توصيل لجميع أنحاء الأردن",
+      payment: "الدفع عند الاستلام",
+      paymentDesc: "ادفع كاش عند استلام طلبك - لا حاجة لبطاقة بنكية",
     },
     newsletter: {
       title: "اشترك في نشرتنا البريدية",
@@ -231,6 +233,8 @@ export const translations = {
       pricesDesc: "Best prices in the market for thrift clothing",
       delivery: "Fast Delivery",
       deliveryDesc: "Delivery to all areas in Jordan",
+      payment: "Cash on Delivery",
+      paymentDesc: "Pay cash when you receive your order - no credit card needed",
     },
     newsletter: {
       title: "Subscribe to Our Newsletter",
