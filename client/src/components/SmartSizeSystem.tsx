@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Ruler, Calculator, HelpCircle, Sparkles, Check } from "lucide-react";
+import { Ruler, Calculator, HelpCircle, Sparkles, Check, X } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import { cn } from "@/lib/utils";
 
@@ -632,5 +632,297 @@ export function AdminSizeInput({
         </div>
       )}
     </div>
+  );
+}
+
+// Height/Weight based size recommendation system
+const HEIGHT_WEIGHT_SIZE_MAP = {
+  men: [
+    { size: "XS", minHeight: 155, maxHeight: 168, minWeight: 45, maxWeight: 55 },
+    { size: "S", minHeight: 160, maxHeight: 175, minWeight: 50, maxWeight: 65 },
+    { size: "M", minHeight: 168, maxHeight: 180, minWeight: 60, maxWeight: 75 },
+    { size: "L", minHeight: 172, maxHeight: 185, minWeight: 70, maxWeight: 85 },
+    { size: "XL", minHeight: 175, maxHeight: 190, minWeight: 80, maxWeight: 100 },
+    { size: "XXL", minHeight: 178, maxHeight: 195, minWeight: 95, maxWeight: 115 },
+    { size: "3XL", minHeight: 180, maxHeight: 200, minWeight: 110, maxWeight: 135 },
+    { size: "4XL", minHeight: 182, maxHeight: 205, minWeight: 125, maxWeight: 160 },
+  ],
+  women: [
+    { size: "XS", minHeight: 150, maxHeight: 162, minWeight: 40, maxWeight: 50 },
+    { size: "S", minHeight: 155, maxHeight: 168, minWeight: 45, maxWeight: 58 },
+    { size: "M", minHeight: 158, maxHeight: 172, minWeight: 52, maxWeight: 65 },
+    { size: "L", minHeight: 162, maxHeight: 178, minWeight: 60, maxWeight: 75 },
+    { size: "XL", minHeight: 165, maxHeight: 182, minWeight: 70, maxWeight: 88 },
+    { size: "XXL", minHeight: 168, maxHeight: 185, minWeight: 82, maxWeight: 100 },
+    { size: "3XL", minHeight: 170, maxHeight: 190, minWeight: 95, maxWeight: 120 },
+  ],
+};
+
+function calculateRecommendedSize(
+  height: number,
+  weight: number,
+  gender: "men" | "women"
+): { size: string; confidence: "perfect" | "good" | "okay" | "tight" } {
+  const sizeMap = HEIGHT_WEIGHT_SIZE_MAP[gender];
+  
+  let bestMatch = { size: "M", score: 0 };
+  
+  for (const sizeData of sizeMap) {
+    let heightScore = 0;
+    let weightScore = 0;
+    
+    // Height score
+    if (height >= sizeData.minHeight && height <= sizeData.maxHeight) {
+      const midHeight = (sizeData.minHeight + sizeData.maxHeight) / 2;
+      heightScore = 100 - Math.abs(height - midHeight) * 2;
+    } else if (height < sizeData.minHeight) {
+      heightScore = Math.max(0, 50 - (sizeData.minHeight - height) * 5);
+    } else {
+      heightScore = Math.max(0, 50 - (height - sizeData.maxHeight) * 5);
+    }
+    
+    // Weight score
+    if (weight >= sizeData.minWeight && weight <= sizeData.maxWeight) {
+      const midWeight = (sizeData.minWeight + sizeData.maxWeight) / 2;
+      weightScore = 100 - Math.abs(weight - midWeight) * 2;
+    } else if (weight < sizeData.minWeight) {
+      weightScore = Math.max(0, 50 - (sizeData.minWeight - weight) * 5);
+    } else {
+      weightScore = Math.max(0, 50 - (weight - sizeData.maxWeight) * 5);
+    }
+    
+    const totalScore = (heightScore * 0.4 + weightScore * 0.6); // Weight matters more
+    
+    if (totalScore > bestMatch.score) {
+      bestMatch = { size: sizeData.size, score: totalScore };
+    }
+  }
+  
+  let confidence: "perfect" | "good" | "okay" | "tight";
+  if (bestMatch.score >= 80) confidence = "perfect";
+  else if (bestMatch.score >= 60) confidence = "good";
+  else if (bestMatch.score >= 40) confidence = "okay";
+  else confidence = "tight";
+  
+  return { size: bestMatch.size, confidence };
+}
+
+function checkSizeFit(
+  productSize: string,
+  recommendedSize: string,
+  gender: "men" | "women"
+): { fits: boolean; message: string; messageAr: string; level: "perfect" | "good" | "loose" | "tight" | "no" } {
+  const sizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+  const productIndex = sizes.indexOf(productSize.toUpperCase());
+  const recommendedIndex = sizes.indexOf(recommendedSize.toUpperCase());
+  
+  if (productIndex === -1 || recommendedIndex === -1) {
+    return { fits: true, message: "Size format not comparable", messageAr: "لا يمكن مقارنة المقاس", level: "good" };
+  }
+  
+  const diff = productIndex - recommendedIndex;
+  
+  if (diff === 0) {
+    return { fits: true, message: "Perfect fit for you!", messageAr: "مقاسك المثالي!", level: "perfect" };
+  } else if (diff === 1) {
+    return { fits: true, message: "Slightly loose, comfortable fit", messageAr: "واسع قليلاً، مريح", level: "loose" };
+  } else if (diff === -1) {
+    return { fits: true, message: "Slightly fitted, may be snug", messageAr: "ضيق قليلاً، قد يكون ملتصق", level: "tight" };
+  } else if (diff >= 2) {
+    return { fits: false, message: "Too large for you", messageAr: "كبير جداً عليك", level: "no" };
+  } else {
+    return { fits: false, message: "Too small for you", messageAr: "صغير جداً عليك", level: "no" };
+  }
+}
+
+interface HeightWeightCalculatorProps {
+  productSize: string;
+  category: "men" | "women" | "free";
+  onResult?: (fits: boolean) => void;
+}
+
+export function HeightWeightCalculator({ productSize, category, onResult }: HeightWeightCalculatorProps) {
+  const { language } = useLanguage();
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [gender, setGender] = useState<"men" | "women">(category === "women" ? "women" : "men");
+  const [result, setResult] = useState<{
+    recommendedSize: string;
+    fit: ReturnType<typeof checkSizeFit>;
+    confidence: string;
+  } | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleCalculate = () => {
+    const h = parseFloat(height);
+    const w = parseFloat(weight);
+    
+    if (isNaN(h) || isNaN(w) || h < 100 || h > 250 || w < 30 || w > 200) {
+      return;
+    }
+    
+    const recommendation = calculateRecommendedSize(h, w, gender);
+    const fit = checkSizeFit(productSize, recommendation.size, gender);
+    
+    setResult({
+      recommendedSize: recommendation.size,
+      fit,
+      confidence: recommendation.confidence,
+    });
+    
+    onResult?.(fit.fits);
+  };
+
+  const isValidInput = () => {
+    const h = parseFloat(height);
+    const w = parseFloat(weight);
+    return !isNaN(h) && !isNaN(w) && h >= 100 && h <= 250 && w >= 30 && w <= 200;
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-2">
+          <Ruler className="w-4 h-4" />
+          {language === "ar" ? "هل يناسبني؟" : "Will it fit me?"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-primary" />
+            {language === "ar" ? "اكتشف إذا اللبس يناسبك" : "Find out if it fits you"}
+          </DialogTitle>
+          <DialogDescription>
+            {language === "ar" 
+              ? "أدخل طولك ووزنك وسنخبرك إذا هذا المقاس مناسب لك"
+              : "Enter your height and weight to see if this size fits you"
+            }
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-2">
+          {/* Gender Selection */}
+          {category === "free" && (
+            <div className="space-y-2">
+              <Label>{language === "ar" ? "الجنس" : "Gender"}</Label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={gender === "men" ? "default" : "outline"}
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setGender("men")}
+                >
+                  {language === "ar" ? "رجال" : "Men"}
+                </Button>
+                <Button
+                  type="button"
+                  variant={gender === "women" ? "default" : "outline"}
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setGender("women")}
+                >
+                  {language === "ar" ? "نساء" : "Women"}
+                </Button>
+              </div>
+            </div>
+          )}
+          
+          {/* Height Input */}
+          <div className="space-y-2">
+            <Label htmlFor="height">{language === "ar" ? "الطول (سم)" : "Height (cm)"}</Label>
+            <Input
+              id="height"
+              type="number"
+              placeholder={language === "ar" ? "مثال: 170" : "e.g. 170"}
+              value={height}
+              onChange={(e) => {
+                setHeight(e.target.value);
+                setResult(null);
+              }}
+              min={100}
+              max={250}
+            />
+          </div>
+          
+          {/* Weight Input */}
+          <div className="space-y-2">
+            <Label htmlFor="weight">{language === "ar" ? "الوزن (كغ)" : "Weight (kg)"}</Label>
+            <Input
+              id="weight"
+              type="number"
+              placeholder={language === "ar" ? "مثال: 70" : "e.g. 70"}
+              value={weight}
+              onChange={(e) => {
+                setWeight(e.target.value);
+                setResult(null);
+              }}
+              min={30}
+              max={200}
+            />
+          </div>
+          
+          <Button 
+            onClick={handleCalculate} 
+            className="w-full gap-2"
+            disabled={!isValidInput()}
+          >
+            <Calculator className="w-4 h-4" />
+            {language === "ar" ? "اعرف النتيجة" : "Check if it fits"}
+          </Button>
+          
+          {/* Result */}
+          {result && (
+            <Card className={cn(
+              "border-2 transition-all",
+              result.fit.level === "perfect" && "border-green-500 bg-green-500/5",
+              result.fit.level === "good" && "border-blue-500 bg-blue-500/5",
+              result.fit.level === "loose" && "border-yellow-500 bg-yellow-500/5",
+              result.fit.level === "tight" && "border-orange-500 bg-orange-500/5",
+              result.fit.level === "no" && "border-red-500 bg-red-500/5"
+            )}>
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">
+                    {language === "ar" ? "مقاسك المناسب:" : "Your recommended size:"}
+                  </span>
+                  <Badge variant="secondary" className="text-lg px-3">
+                    {result.recommendedSize}
+                  </Badge>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">
+                    {language === "ar" ? "مقاس المنتج:" : "Product size:"}
+                  </span>
+                  <Badge variant="outline" className="text-lg px-3">
+                    {productSize}
+                  </Badge>
+                </div>
+                
+                <div className={cn(
+                  "flex items-center gap-2 p-3 rounded-lg text-center justify-center",
+                  result.fit.level === "perfect" && "bg-green-500/10 text-green-700 dark:text-green-400",
+                  result.fit.level === "good" && "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+                  result.fit.level === "loose" && "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
+                  result.fit.level === "tight" && "bg-orange-500/10 text-orange-700 dark:text-orange-400",
+                  result.fit.level === "no" && "bg-red-500/10 text-red-700 dark:text-red-400"
+                )}>
+                  {result.fit.level === "perfect" && <Check className="w-5 h-5" />}
+                  {result.fit.level === "good" && <Check className="w-5 h-5" />}
+                  {result.fit.level === "loose" && <HelpCircle className="w-5 h-5" />}
+                  {result.fit.level === "tight" && <HelpCircle className="w-5 h-5" />}
+                  {result.fit.level === "no" && <X className="w-5 h-5" />}
+                  <span className="font-semibold">
+                    {language === "ar" ? result.fit.messageAr : result.fit.message}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -23,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { trackViewContent } from "@/lib/facebook-pixel";
-import { SmartSizeDisplay } from "@/components/SmartSizeSystem";
+import { SmartSizeDisplay, HeightWeightCalculator } from "@/components/SmartSizeSystem";
 import type { Product } from "@shared/schema";
 
 const conditionColors = {
@@ -366,6 +366,14 @@ export default function ProductDetail() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Height/Weight Size Calculator */}
+            <div className="mb-4 sm:mb-6">
+              <HeightWeightCalculator 
+                productSize={product.size} 
+                category={product.category as "men" | "women" | "free"} 
+              />
+            </div>
 
             {(product.availableSizes || product.availableColors) && (
               <Card className="mb-4 sm:mb-6 border-card-border">
