@@ -1236,6 +1236,16 @@ function findBestSizeFromMeasurements(
   minIndex = Math.max(0, minIndex);
   maxIndex = Math.min(sizeOrder.length - 1, maxIndex);
   
+  // Always show a range of at least 2 sizes for flexibility
+  // If min equals max (e.g., S-S), extend to include next size up
+  if (minIndex === maxIndex && maxIndex < sizeOrder.length - 1) {
+    maxIndex = maxIndex + 1;
+  }
+  // If still same (at the end of sizes), try to extend down
+  if (minIndex === maxIndex && minIndex > 0) {
+    minIndex = minIndex - 1;
+  }
+  
   const confidence = bestMatch.score < 10 ? "high" : bestMatch.score < 25 ? "medium" : "low";
   
   return { 
