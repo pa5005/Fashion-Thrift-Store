@@ -6,7 +6,7 @@ import { BodySizeSearch } from "@/components/SmartSizeSystem";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Gift, Users, ShoppingBag, X } from "lucide-react";
+import { Gift, Users, ShoppingBag, X, Wallet, Truck } from "lucide-react";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import type { Product } from "@shared/schema";
@@ -115,6 +115,15 @@ export default function FreePage() {
             <ShoppingBag className="w-4 h-4" />
             {t.nav.women} ({womenCount})
           </Button>
+          
+          <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 text-green-700 dark:text-green-300 px-3 py-1.5 rounded-full text-sm ms-auto">
+            <Wallet className="w-4 h-4" />
+            <span>{language === "ar" ? "الدفع عند الاستلام" : "Cash on Delivery"}</span>
+          </div>
+          <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-full text-sm">
+            <Truck className="w-4 h-4" />
+            <span>{language === "ar" ? "توصيل لكل الأردن" : "Delivery to all Jordan"}</span>
+          </div>
         </div>
 
         {/* Body Size Search */}
