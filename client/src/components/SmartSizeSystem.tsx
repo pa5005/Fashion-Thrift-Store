@@ -956,7 +956,7 @@ function findBestSizeFromMeasurements(
   measurements: { bust?: number; chest?: number; waist: number; hips: number },
   gender: "men" | "women"
 ): { size: string; confidence: "high" | "medium" | "low"; matchDetails: string } {
-  const sizeData = gender === "women" ? SIZE_DB.women.clothing : SIZE_DB.men.clothing;
+  const sizeData = gender === "women" ? SIZE_DATABASE.women.clothing : SIZE_DATABASE.men.clothing;
   
   let bestMatch = { size: "M", score: Infinity, details: "" };
   
