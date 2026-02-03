@@ -27,6 +27,19 @@ const SIZE_DATABASE = {
       { standard: "XXL", eu: 50, uk: 22, us: 18, bust: [114, 120], waist: [96, 102], hips: [122, 128] },
       { standard: "3XL", eu: 52, uk: 24, us: 20, bust: [120, 126], waist: [102, 108], hips: [128, 134] },
     ],
+    pants: [
+      { standard: "XS", eu: 32, uk: 4, us: 0, waist: [58, 62], hips: [84, 88] },
+      { standard: "XS", eu: 34, uk: 6, us: 2, waist: [62, 66], hips: [88, 92] },
+      { standard: "S", eu: 36, uk: 8, us: 4, waist: [66, 70], hips: [92, 96] },
+      { standard: "S", eu: 38, uk: 10, us: 6, waist: [70, 74], hips: [96, 100] },
+      { standard: "M", eu: 40, uk: 12, us: 8, waist: [74, 78], hips: [100, 104] },
+      { standard: "M", eu: 42, uk: 14, us: 10, waist: [78, 82], hips: [104, 108] },
+      { standard: "L", eu: 44, uk: 16, us: 12, waist: [82, 86], hips: [108, 112] },
+      { standard: "L", eu: 46, uk: 18, us: 14, waist: [86, 90], hips: [112, 116] },
+      { standard: "XL", eu: 48, uk: 20, us: 16, waist: [90, 96], hips: [116, 122] },
+      { standard: "XXL", eu: 50, uk: 22, us: 18, waist: [96, 102], hips: [122, 128] },
+      { standard: "3XL", eu: 52, uk: 24, us: 20, waist: [102, 108], hips: [128, 134] },
+    ],
     shoes: [
       { eu: 35, uk: 2, us: 4, cm: 22 },
       { eu: 36, uk: 3, us: 5, cm: 23 },
@@ -52,6 +65,19 @@ const SIZE_DATABASE = {
       { standard: "3XL", eu: 62, uk: 52, us: 52, chest: [124, 130], waist: [110, 116], hips: [124, 130] },
       { standard: "4XL", eu: 64, uk: 54, us: 54, chest: [130, 136], waist: [116, 122], hips: [130, 136] },
     ],
+    pants: [
+      { standard: "XS", eu: 44, uk: 28, us: 28, waist: [72, 76], hips: [86, 90] },
+      { standard: "S", eu: 46, uk: 30, us: 30, waist: [76, 80], hips: [90, 94] },
+      { standard: "S", eu: 48, uk: 32, us: 32, waist: [80, 84], hips: [94, 98] },
+      { standard: "M", eu: 50, uk: 34, us: 34, waist: [84, 88], hips: [98, 102] },
+      { standard: "M", eu: 52, uk: 36, us: 36, waist: [88, 92], hips: [102, 106] },
+      { standard: "L", eu: 54, uk: 38, us: 38, waist: [92, 96], hips: [106, 110] },
+      { standard: "L", eu: 56, uk: 40, us: 40, waist: [96, 100], hips: [110, 114] },
+      { standard: "XL", eu: 58, uk: 42, us: 42, waist: [100, 104], hips: [114, 118] },
+      { standard: "XXL", eu: 60, uk: 44, us: 44, waist: [104, 110], hips: [118, 124] },
+      { standard: "3XL", eu: 62, uk: 46, us: 46, waist: [110, 116], hips: [124, 130] },
+      { standard: "4XL", eu: 64, uk: 48, us: 48, waist: [116, 122], hips: [130, 136] },
+    ],
     shoes: [
       { eu: 39, uk: 5, us: 6, cm: 24.5 },
       { eu: 40, uk: 6, us: 7, cm: 25.5 },
@@ -65,7 +91,8 @@ const SIZE_DATABASE = {
       { eu: 48, uk: 14, us: 15, cm: 32 },
     ],
   },
-  pants: [
+  // Number-based pants sizes (unisex, waist in inches converted to cm)
+  pantsNumbers: [
     { size: 28, waist: 71, hips: [88, 92] },
     { size: 30, waist: 76, hips: [92, 96] },
     { size: 32, waist: 81, hips: [96, 100] },
@@ -121,9 +148,18 @@ export function parseSize(input: string): {
 }
 
 // Get all equivalent sizes from any input
+// Helper to detect if subCategory indicates pants/bottoms
+function isPantsCategory(subCategory?: string): boolean {
+  if (!subCategory) return false;
+  const pantsKeywords = ["pants", "jeans", "trousers", "shorts", "بنطلون", "بنطال", "جينز", "شورت", "bottoms", "skirt", "تنورة"];
+  const lower = subCategory.toLowerCase();
+  return pantsKeywords.some(keyword => lower.includes(keyword));
+}
+
 export function getEquivalentSizes(
   sizeInput: string,
-  category: string
+  category: string,
+  subCategory?: string
 ): {
   original: string;
   standard?: string;
@@ -137,6 +173,7 @@ export function getEquivalentSizes(
 } | null {
   const parsed = parseSize(sizeInput);
   const gender = category === "women" ? "women" : "men";
+  const isPants = isPantsCategory(subCategory);
   
   // Check if it's a shoe size
   if (parsed.isShoe) {
@@ -168,10 +205,10 @@ export function getEquivalentSizes(
     }
   }
   
-  // Check pants sizes
+  // Check number-based pants sizes (28, 30, 32, etc.)
   if (parsed.type === "number" && !parsed.isShoe) {
     const num = parseInt(parsed.value);
-    const pants = SIZE_DATABASE.pants.find(p => p.size === num);
+    const pants = SIZE_DATABASE.pantsNumbers.find(p => p.size === num);
     if (pants) {
       return {
         original: sizeInput,
@@ -181,7 +218,38 @@ export function getEquivalentSizes(
     }
   }
   
-  // Check clothing sizes
+  // Check pants sizes with standard sizes (S, M, L, XL)
+  if (isPants) {
+    const pantsData = SIZE_DATABASE[gender].pants;
+    let match = null;
+    
+    if (parsed.type === "standard") {
+      match = pantsData.find(c => c.standard === parsed.value);
+    } else if (parsed.type === "eu") {
+      const num = parseInt(parsed.value.replace(/[^\d]/g, ""));
+      match = pantsData.find(c => c.eu === num);
+    } else if (parsed.type === "uk") {
+      const num = parseInt(parsed.value.replace(/[^\d]/g, ""));
+      match = pantsData.find(c => c.uk === num);
+    } else if (parsed.type === "us") {
+      const num = parseInt(parsed.value.replace(/[^\d]/g, ""));
+      match = pantsData.find(c => c.us === num);
+    }
+    
+    if (match) {
+      return {
+        original: sizeInput,
+        standard: match.standard,
+        eu: `EU ${match.eu}`,
+        uk: `UK ${match.uk}`,
+        us: `US ${match.us}`,
+        waist: match.waist ? `${match.waist[0]}-${match.waist[1]} سم` : undefined,
+        hips: match.hips ? `${match.hips[0]}-${match.hips[1]} سم` : undefined,
+      };
+    }
+  }
+  
+  // Check clothing sizes (tops, dresses, etc.)
   const clothing = SIZE_DATABASE[gender].clothing;
   let match = null;
   
@@ -411,16 +479,18 @@ export function SizeCalculator({ category }: { category: string }) {
 export function SmartSizeDisplay({ 
   size, 
   category,
+  subCategory,
   showCalculator = false 
 }: { 
   size: string; 
   category: string;
+  subCategory?: string;
   showCalculator?: boolean;
 }) {
   const { language, isRTL } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   
-  const equivalents = useMemo(() => getEquivalentSizes(size, category), [size, category]);
+  const equivalents = useMemo(() => getEquivalentSizes(size, category, subCategory), [size, category, subCategory]);
   
   return (
     <div className="space-y-2">
@@ -524,16 +594,18 @@ export function SmartSizeDisplay({
 export function AdminSizeInput({
   value,
   category,
+  subCategory,
   onChange,
   language,
 }: {
   value: string;
   category: string;
+  subCategory?: string;
   onChange: (size: string) => void;
   language: string;
 }) {
   const [inputValue, setInputValue] = useState(value);
-  const equivalents = useMemo(() => getEquivalentSizes(value, category), [value, category]);
+  const equivalents = useMemo(() => getEquivalentSizes(value, category, subCategory), [value, category, subCategory]);
   
   const quickSizes = [
     { label: "XS", value: "XS" },

@@ -322,7 +322,7 @@ export default function ProductDetail() {
 
             <Card className="mb-4 sm:mb-6 border-card-border">
               <CardContent className="p-3 sm:p-4 grid grid-cols-2 gap-3 sm:gap-4">
-                <SmartSizeDisplay size={product.size} category={product.category} />
+                <SmartSizeDisplay size={product.size} category={product.category} subCategory={product.subCategory} />
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">{t.common.color}</p>
                   <div className="flex items-center gap-2">
