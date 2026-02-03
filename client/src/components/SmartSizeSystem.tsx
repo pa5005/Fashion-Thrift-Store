@@ -834,15 +834,16 @@ function checkSizeFit(
   }
 }
 
-// Check fit for pants sizes (numeric: 28, 30, 32, etc.)
+// Check fit for pants sizes (numeric: 28, 30, 32, W32, EU 38, etc.)
 function checkPantsSizeFit(
   productSize: string,
   recommendedMin: number,
   recommendedMax: number,
   recommendedPrimary: number
 ): { fits: boolean; message: string; messageAr: string; level: "perfect" | "good" | "loose" | "tight" | "no" } {
-  // Parse the product size as a number
-  const productNum = parseInt(productSize);
+  // Parse the product size - handle formats like "32", "W32", "EU 38"
+  const cleanSize = productSize.replace(/[WEU\s]/gi, '').trim();
+  const productNum = parseInt(cleanSize);
   
   if (isNaN(productNum)) {
     return { fits: true, message: "Size format not comparable", messageAr: "لا يمكن مقارنة المقاس", level: "good" };
