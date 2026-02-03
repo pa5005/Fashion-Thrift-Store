@@ -1100,26 +1100,53 @@ function findBestSizeFromMeasurements(
   };
 }
 
-// Calculate pants size (number) from waist measurement
-function calculatePantsSize(waistCm: number): number {
+// Calculate pants size range from waist measurement
+// Returns min and max sizes that would fit
+function calculatePantsSizeRange(waistCm: number): { min: number; max: number; primary: number } {
   // Convert waist cm to approximate pants size (inches-based)
   // Pants sizes are typically waist in inches: 28, 30, 32, 34, 36, 38, 40, 42, 44
   const waistInches = waistCm / 2.54;
   const sizes = [28, 30, 32, 34, 36, 38, 40, 42, 44];
   
-  // Find closest size
-  let closest = sizes[0];
+  // Find the primary (closest) size
+  let primaryIndex = 0;
   let minDiff = Math.abs(waistInches - sizes[0]);
   
-  for (const size of sizes) {
-    const diff = Math.abs(waistInches - size);
+  for (let i = 0; i < sizes.length; i++) {
+    const diff = Math.abs(waistInches - sizes[i]);
     if (diff < minDiff) {
       minDiff = diff;
-      closest = size;
+      primaryIndex = i;
     }
   }
   
-  return closest;
+  // Calculate range based on where waist falls
+  // If waist is close to a size boundary, include adjacent size
+  const primary = sizes[primaryIndex];
+  
+  // Determine range - usually current size ± 1 step (2 inches)
+  // This accounts for different brands/cuts and personal preference
+  let minSize = primary;
+  let maxSize = primary;
+  
+  // If waist is smaller than primary, can potentially fit one size down
+  if (waistInches < primary && primaryIndex > 0) {
+    minSize = sizes[primaryIndex - 1];
+  }
+  
+  // If waist is close to primary or larger, can potentially fit one size up for looser fit
+  if (waistInches >= primary - 1 && primaryIndex < sizes.length - 1) {
+    maxSize = sizes[primaryIndex + 1];
+  }
+  
+  // Always show at least 2 sizes for flexibility
+  if (minSize === maxSize && primaryIndex > 0) {
+    minSize = sizes[primaryIndex - 1];
+  } else if (minSize === maxSize && primaryIndex < sizes.length - 1) {
+    maxSize = sizes[primaryIndex + 1];
+  }
+  
+  return { min: minSize, max: maxSize, primary };
 }
 
 // Body Size Search Component - Find products by height and weight
@@ -1147,15 +1174,15 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
     const w = parseInt(weight);
     const measurements = estimateBodyMeasurements(h, w, gender);
     const sizeResult = findBestSizeFromMeasurements(measurements, gender);
-    const pantsSize = calculatePantsSize(measurements.waist);
-    return { measurements, sizeResult, pantsSize };
+    const pantsSizeRange = calculatePantsSizeRange(measurements.waist);
+    return { measurements, sizeResult, pantsSizeRange };
   };
 
   const handleSearch = () => {
     const data = getCalculatedData();
     if (data) {
-      // Use pants size (number) or clothing size (letter) based on selection
-      const sizeToUse = clothingType === "pants" ? data.pantsSize.toString() : data.sizeResult.size;
+      // Use pants size (primary number) or clothing size (letter) based on selection
+      const sizeToUse = clothingType === "pants" ? data.pantsSizeRange.primary.toString() : data.sizeResult.size;
       onSearch(sizeToUse, gender, data.measurements);
       setIsOpen(false);
     }
@@ -1348,9 +1375,16 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
                       </span>
                     </>
                   ) : (
-                    <Badge className="text-xl px-6 py-2 bg-blue-600">
-                      {language === "ar" ? "مقاس البنطلون:" : "Pants size:"} {calcData.pantsSize}
-                    </Badge>
+                    <div className="flex flex-col items-center gap-1">
+                      <Badge className="text-xl px-6 py-2 bg-blue-600">
+                        {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.pantsSizeRange.min} - {calcData.pantsSizeRange.max}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {language === "ar" 
+                          ? `المقاس الأمثل: ${calcData.pantsSizeRange.primary}` 
+                          : `Best fit: ${calcData.pantsSizeRange.primary}`}
+                      </span>
+                    </div>
                   )}
                 </div>
               </CardContent>
