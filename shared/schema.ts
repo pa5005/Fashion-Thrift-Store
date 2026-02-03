@@ -72,6 +72,7 @@ export interface OrderItem {
   name: string;
   nameAr: string;
   price: number;
+  image?: string; // Product image URL for order history
 }
 
 // Orders table

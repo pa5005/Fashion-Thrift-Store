@@ -1739,17 +1739,26 @@ const DashboardContent = () => (
                     <CardContent>
                       <div className="space-y-3">
                         {selectedOrder.items.map((item, idx) => (
-                          <div key={idx} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                            <a 
-                              href={`/product/${item.id}`} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="font-medium text-primary hover:underline flex items-center gap-1"
-                            >
-                              {language === "ar" ? item.nameAr : item.name}
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                            <span className="font-semibold">{formatCurrency(item.price)}</span>
+                          <div key={idx} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
+                            {item.image && (
+                              <img 
+                                src={item.image} 
+                                alt={language === "ar" ? item.nameAr : item.name}
+                                className="w-16 h-16 object-cover rounded-md border border-border flex-shrink-0"
+                              />
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <a 
+                                href={`/product/${item.id}`} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="font-medium text-primary hover:underline flex items-center gap-1"
+                              >
+                                {language === "ar" ? item.nameAr : item.name}
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </div>
+                            <span className="font-semibold flex-shrink-0">{formatCurrency(item.price)}</span>
                           </div>
                         ))}
                       </div>
