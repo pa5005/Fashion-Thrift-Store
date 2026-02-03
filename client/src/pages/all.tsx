@@ -2,13 +2,14 @@ import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ProductGrid } from "@/components/product-grid";
 import { AdvancedFilter } from "@/components/advanced-filter";
+import { BodySizeSearch } from "@/components/SmartSizeSystem";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useLanguage } from "@/contexts/language-context";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { Sparkles, ChevronLeft, ChevronRight, User, Users } from "lucide-react";
+import { Sparkles, ChevronLeft, ChevronRight, User, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@shared/schema";
 
@@ -52,10 +53,37 @@ export default function AllPage() {
 
   const [filteredProducts, setFilteredProducts] = useState<Product[]>(genderFilteredProducts);
   const [scrollPosition, setScrollPosition] = useState(0);
+  const [bodySizeFilter, setBodySizeFilter] = useState<{ 
+    size: string; 
+    gender: "men" | "women";
+    measurements: { chest?: number; bust?: number; waist: number; hips: number };
+  } | null>(null);
 
   useEffect(() => {
     setFilteredProducts(genderFilteredProducts);
   }, [genderFilteredProducts]);
+  
+  // Filter products by body size
+  const sizeFilteredProducts = useMemo(() => {
+    if (!bodySizeFilter) return filteredProducts;
+    
+    return filteredProducts.filter(p => {
+      // Match category
+      if (bodySizeFilter.gender === "men" && p.category !== "men") return false;
+      if (bodySizeFilter.gender === "women" && p.category !== "women") return false;
+      
+      const productSize = p.size.toUpperCase().replace(/\s+/g, "");
+      const targetSize = bodySizeFilter.size.toUpperCase();
+      const sizeOrder = ["XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL"];
+      const normalizeSize = (s: string) => s.replace("XXL", "2XL");
+      const normalizedTarget = normalizeSize(targetSize);
+      const normalizedProduct = normalizeSize(productSize);
+      const targetIndex = sizeOrder.indexOf(normalizedTarget);
+      const productIndex = sizeOrder.findIndex(s => normalizedProduct.includes(normalizeSize(s)));
+      if (targetIndex === -1 || productIndex === -1) return normalizedProduct.includes(normalizedTarget);
+      return Math.abs(targetIndex - productIndex) <= 1;
+    });
+  }, [filteredProducts, bodySizeFilter]);
 
   const scrollNewArrivals = (direction: 'left' | 'right') => {
     const container = document.getElementById('new-arrivals-scroll');
@@ -209,13 +237,58 @@ export default function AllPage() {
           </h2>
         </div>
 
+        {/* Body Size Search */}
+        <div className="mb-6">
+          <BodySizeSearch 
+            onSearch={(size, gender, measurements) => setBodySizeFilter({ size, gender, measurements })}
+          />
+        </div>
+
+        {/* Body Size Filter Active */}
+        {bodySizeFilter && (
+          <Card className="mb-6 border-primary/20 bg-primary/5">
+            <CardContent className="p-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Badge variant="default" className="text-lg px-4 py-1">
+                    {language === "ar" ? "مقاسك:" : "Your size:"} {bodySizeFilter.size}
+                  </Badge>
+                  <Badge variant="secondary">
+                    {bodySizeFilter.gender === "men" ? (language === "ar" ? "رجالي" : "Men") : (language === "ar" ? "نسائي" : "Women")}
+                  </Badge>
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    <span className="bg-background rounded px-2 py-1">
+                      {language === "ar" ? "الصدر" : (bodySizeFilter.gender === "women" ? "Bust" : "Chest")}: {bodySizeFilter.gender === "women" ? bodySizeFilter.measurements.bust : bodySizeFilter.measurements.chest}cm
+                    </span>
+                    <span className="bg-background rounded px-2 py-1">
+                      {language === "ar" ? "الخصر" : "Waist"}: {bodySizeFilter.measurements.waist}cm
+                    </span>
+                    <span className="bg-background rounded px-2 py-1">
+                      {language === "ar" ? "الأرداف" : "Hips"}: {bodySizeFilter.measurements.hips}cm
+                    </span>
+                  </div>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setBodySizeFilter(null)}
+                  className="gap-2"
+                >
+                  <X className="w-4 h-4" />
+                  {language === "ar" ? "إلغاء" : "Clear"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <AdvancedFilter
           products={genderFilteredProducts}
           categoryType={genderFilter === "all" ? "all" : genderFilter}
           onFilteredProducts={setFilteredProducts}
         />
 
-        <ProductGrid products={filteredProducts} isLoading={isLoading} />
+        <ProductGrid products={sizeFilteredProducts} isLoading={isLoading} />
       </div>
     </div>
   );
