@@ -20,7 +20,11 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
-  const [bodySizeFilter, setBodySizeFilter] = useState<{ size: string; gender: "men" | "women" } | null>(null);
+  const [bodySizeFilter, setBodySizeFilter] = useState<{ 
+    size: string; 
+    gender: "men" | "women";
+    measurements: { chest?: number; bust?: number; waist: number; hips: number };
+  } | null>(null);
 
   useDocumentTitle(
     language === "ar" 
@@ -279,7 +283,7 @@ export default function Home() {
             {/* Body Size Search Button */}
             <div className="mt-6 flex justify-center">
               <BodySizeSearch 
-                onSearch={(size, gender) => setBodySizeFilter({ size, gender })}
+                onSearch={(size, gender, measurements) => setBodySizeFilter({ size, gender, measurements })}
               />
             </div>
             </div>
@@ -291,29 +295,50 @@ export default function Home() {
       {bodySizeFilter && (
         <section className="py-8 sm:py-12 bg-gradient-to-br from-primary/5 via-background to-accent/5">
           <div className="container mx-auto px-4 sm:px-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-bold mb-2">
-                  {language === "ar" 
-                    ? `الملابس المناسبة لمقاس ${bodySizeFilter.size}` 
-                    : `Clothes that fit size ${bodySizeFilter.size}`}
-                </h2>
-                <p className="text-muted-foreground">
-                  {language === "ar"
-                    ? `عرض ${bodySizeFilter.gender === "men" ? "الرجالي" : "النسائي"} - مقاسات قريبة من مقاسك`
-                    : `Showing ${bodySizeFilter.gender === "men" ? "men's" : "women's"} - sizes close to yours`}
-                </p>
-              </div>
-              <Button 
-                variant="outline" 
-                size="lg"
-                onClick={() => setBodySizeFilter(null)}
-                className="gap-2"
-              >
-                <X className="w-4 h-4" />
-                {language === "ar" ? "إلغاء الفلتر" : "Clear filter"}
-              </Button>
-            </div>
+            {/* Your measurements summary */}
+            <Card className="mb-6 border-primary/20 bg-primary/5">
+              <CardContent className="p-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Badge variant="default" className="text-lg px-4 py-1">
+                      {language === "ar" ? "مقاسك:" : "Your size:"} {bodySizeFilter.size}
+                    </Badge>
+                    <div className="flex flex-wrap gap-2 text-sm">
+                      <span className="bg-background rounded px-2 py-1">
+                        {language === "ar" ? (bodySizeFilter.gender === "women" ? "الصدر" : "الصدر") : (bodySizeFilter.gender === "women" ? "Bust" : "Chest")}: {bodySizeFilter.gender === "women" ? bodySizeFilter.measurements.bust : bodySizeFilter.measurements.chest}cm
+                      </span>
+                      <span className="bg-background rounded px-2 py-1">
+                        {language === "ar" ? "الخصر" : "Waist"}: {bodySizeFilter.measurements.waist}cm
+                      </span>
+                      <span className="bg-background rounded px-2 py-1">
+                        {language === "ar" ? "الأرداف" : "Hips"}: {bodySizeFilter.measurements.hips}cm
+                      </span>
+                    </div>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setBodySizeFilter(null)}
+                    className="gap-2"
+                  >
+                    <X className="w-4 h-4" />
+                    {language === "ar" ? "إلغاء" : "Clear"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <h2 className="text-2xl sm:text-3xl font-bold mb-2">
+              {language === "ar" 
+                ? `الملابس المناسبة لك` 
+                : `Clothes that fit you`}
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              {language === "ar"
+                ? `عرض ${bodySizeFilter.gender === "men" ? "الرجالي" : "النسائي"} - مقاس ${bodySizeFilter.size} والمقاسات القريبة`
+                : `Showing ${bodySizeFilter.gender === "men" ? "men's" : "women's"} - size ${bodySizeFilter.size} and nearby sizes`}
+            </p>
+            
             <ProductGrid 
               products={products.filter(p => {
                 if (bodySizeFilter.gender === "men" && p.category !== "men") return false;
@@ -322,12 +347,21 @@ export default function Home() {
                 const productSize = p.size.toUpperCase().replace(/\s+/g, "");
                 const targetSize = bodySizeFilter.size.toUpperCase();
                 
-                const sizeOrder = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
-                const targetIndex = sizeOrder.indexOf(targetSize);
-                const productIndex = sizeOrder.findIndex(s => productSize.includes(s));
+                // Smart size matching - handles XXL, 2XL, 3XL variations
+                const sizeOrder = ["XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL"];
+                const normalizeSize = (s: string) => s.replace("XXL", "2XL");
                 
-                if (targetIndex === -1 || productIndex === -1) return productSize.includes(targetSize);
+                const normalizedTarget = normalizeSize(targetSize);
+                const normalizedProduct = normalizeSize(productSize);
                 
+                const targetIndex = sizeOrder.indexOf(normalizedTarget);
+                const productIndex = sizeOrder.findIndex(s => normalizedProduct.includes(normalizeSize(s)));
+                
+                if (targetIndex === -1 || productIndex === -1) {
+                  return normalizedProduct.includes(normalizedTarget);
+                }
+                
+                // Include exact match and one size up/down
                 return Math.abs(targetIndex - productIndex) <= 1;
               })}
               isLoading={isLoading}

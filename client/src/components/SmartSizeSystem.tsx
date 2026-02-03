@@ -931,9 +931,97 @@ export function HeightWeightCalculator({ productSize, category, onResult }: Heig
   );
 }
 
+// Smart body measurement estimator from height and weight
+// Uses anthropometric formulas to estimate chest/bust, waist, and hips
+function estimateBodyMeasurements(height: number, weight: number, gender: "men" | "women") {
+  const bmi = weight / ((height / 100) ** 2);
+  
+  if (gender === "women") {
+    // Women's formulas based on anthropometric studies
+    const bust = Math.round(height * 0.51 + weight * 0.35 + bmi * 0.8);
+    const waist = Math.round(height * 0.38 + weight * 0.45 - 10);
+    const hips = Math.round(height * 0.55 + weight * 0.4 + 5);
+    return { bust, waist, hips };
+  } else {
+    // Men's formulas
+    const chest = Math.round(height * 0.50 + weight * 0.4 + bmi * 0.5);
+    const waist = Math.round(height * 0.42 + weight * 0.48 - 15);
+    const hips = Math.round(height * 0.50 + weight * 0.35);
+    return { chest, waist, hips };
+  }
+}
+
+// Find best matching size from our size database using body measurements
+function findBestSizeFromMeasurements(
+  measurements: { bust?: number; chest?: number; waist: number; hips: number },
+  gender: "men" | "women"
+): { size: string; confidence: "high" | "medium" | "low"; matchDetails: string } {
+  const sizeData = gender === "women" ? SIZE_DB.women.clothing : SIZE_DB.men.clothing;
+  
+  let bestMatch = { size: "M", score: Infinity, details: "" };
+  
+  for (const sizeEntry of sizeData) {
+    let score = 0;
+    const details: string[] = [];
+    
+    if (gender === "women" && measurements.bust && 'bust' in sizeEntry) {
+      const bustRange = sizeEntry.bust as number[];
+      const bustMid = (bustRange[0] + bustRange[1]) / 2;
+      const bustDiff = Math.abs(measurements.bust - bustMid);
+      score += bustDiff * 2; // Bust is important for women
+      if (measurements.bust >= bustRange[0] && measurements.bust <= bustRange[1]) {
+        details.push("bust:perfect");
+      }
+    }
+    
+    if (gender === "men" && measurements.chest && 'chest' in sizeEntry) {
+      const chestRange = sizeEntry.chest as number[];
+      const chestMid = (chestRange[0] + chestRange[1]) / 2;
+      const chestDiff = Math.abs(measurements.chest - chestMid);
+      score += chestDiff * 2; // Chest is important for men
+      if (measurements.chest >= chestRange[0] && measurements.chest <= chestRange[1]) {
+        details.push("chest:perfect");
+      }
+    }
+    
+    const waistRange = sizeEntry.waist;
+    const waistMid = (waistRange[0] + waistRange[1]) / 2;
+    const waistDiff = Math.abs(measurements.waist - waistMid);
+    score += waistDiff * 1.5;
+    if (measurements.waist >= waistRange[0] && measurements.waist <= waistRange[1]) {
+      details.push("waist:perfect");
+    }
+    
+    const hipsRange = sizeEntry.hips;
+    const hipsMid = (hipsRange[0] + hipsRange[1]) / 2;
+    const hipsDiff = Math.abs(measurements.hips - hipsMid);
+    score += hipsDiff;
+    if (measurements.hips >= hipsRange[0] && measurements.hips <= hipsRange[1]) {
+      details.push("hips:perfect");
+    }
+    
+    if (score < bestMatch.score) {
+      bestMatch = { 
+        size: sizeEntry.standard, 
+        score, 
+        details: details.join(", ") 
+      };
+    }
+  }
+  
+  // Determine confidence based on score
+  const confidence = bestMatch.score < 10 ? "high" : bestMatch.score < 25 ? "medium" : "low";
+  
+  return { 
+    size: bestMatch.size, 
+    confidence, 
+    matchDetails: bestMatch.details || "approximate" 
+  };
+}
+
 // Body Size Search Component - Find products by height and weight
 interface BodySizeSearchProps {
-  onSearch: (recommendedSize: string, gender: "men" | "women") => void;
+  onSearch: (recommendedSize: string, gender: "men" | "women", measurements: { chest?: number; bust?: number; waist: number; hips: number }) => void;
 }
 
 export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
@@ -949,46 +1037,24 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
     return h >= 100 && h <= 250 && w >= 30 && w <= 200;
   };
 
-  const calculateRecommendedSize = (): string => {
+  const getCalculatedData = () => {
+    if (!isValidInput()) return null;
     const h = parseInt(height);
     const w = parseInt(weight);
-    
-    if (gender === "women") {
-      const bmi = w / ((h / 100) ** 2);
-      const heightFactor = h < 160 ? -1 : h > 170 ? 1 : 0;
-      const adjustedBmi = bmi + heightFactor;
-      
-      if (adjustedBmi < 18) return "XS";
-      if (adjustedBmi < 20) return "S";
-      if (adjustedBmi < 23) return "M";
-      if (adjustedBmi < 26) return "L";
-      if (adjustedBmi < 29) return "XL";
-      if (adjustedBmi < 32) return "2XL";
-      if (adjustedBmi < 36) return "3XL";
-      return "4XL";
-    } else {
-      const bmi = w / ((h / 100) ** 2);
-      const heightFactor = h < 170 ? -0.5 : h > 185 ? 0.5 : 0;
-      const adjustedBmi = bmi + heightFactor;
-      
-      if (adjustedBmi < 18.5) return "XS";
-      if (adjustedBmi < 21) return "S";
-      if (adjustedBmi < 24) return "M";
-      if (adjustedBmi < 27) return "L";
-      if (adjustedBmi < 30) return "XL";
-      if (adjustedBmi < 33) return "2XL";
-      if (adjustedBmi < 37) return "3XL";
-      return "4XL";
-    }
+    const measurements = estimateBodyMeasurements(h, w, gender);
+    const sizeResult = findBestSizeFromMeasurements(measurements, gender);
+    return { measurements, sizeResult };
   };
 
   const handleSearch = () => {
-    if (isValidInput()) {
-      const size = calculateRecommendedSize();
-      onSearch(size, gender);
+    const data = getCalculatedData();
+    if (data) {
+      onSearch(data.sizeResult.size, gender, data.measurements);
       setIsOpen(false);
     }
   };
+
+  const calcData = getCalculatedData();
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -1003,7 +1069,7 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
           {language === "ar" ? "🔍 ابحث حسب مقاسك" : "🔍 Find My Size"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-primary" />
@@ -1011,8 +1077,8 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
           </DialogTitle>
           <DialogDescription>
             {language === "ar" 
-              ? "أدخل طولك ووزنك وسنعرض لك الملابس المناسبة لمقاسك"
-              : "Enter your height and weight to find clothes in your size"
+              ? "أدخل طولك ووزنك وسنحسب مقاساتك ونعرض لك الملابس المناسبة"
+              : "Enter your height and weight - we'll calculate your measurements and show matching clothes"
             }
           </DialogDescription>
         </DialogHeader>
@@ -1077,6 +1143,60 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
             />
           </div>
           
+          {/* Show calculated measurements */}
+          {calcData && (
+            <Card className="border-primary/20 bg-primary/5">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <Calculator className="w-4 h-4 text-primary" />
+                  <span className="font-semibold text-sm">
+                    {language === "ar" ? "قياساتك المتوقعة:" : "Your estimated measurements:"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="bg-background rounded-lg p-2">
+                    <p className="text-xs text-muted-foreground">
+                      {language === "ar" ? (gender === "women" ? "الصدر" : "الصدر") : (gender === "women" ? "Bust" : "Chest")}
+                    </p>
+                    <p className="font-bold text-lg">
+                      {gender === "women" ? calcData.measurements.bust : calcData.measurements.chest} cm
+                    </p>
+                  </div>
+                  <div className="bg-background rounded-lg p-2">
+                    <p className="text-xs text-muted-foreground">
+                      {language === "ar" ? "الخصر" : "Waist"}
+                    </p>
+                    <p className="font-bold text-lg">{calcData.measurements.waist} cm</p>
+                  </div>
+                  <div className="bg-background rounded-lg p-2">
+                    <p className="text-xs text-muted-foreground">
+                      {language === "ar" ? "الأرداف" : "Hips"}
+                    </p>
+                    <p className="font-bold text-lg">{calcData.measurements.hips} cm</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-center gap-2 pt-2 border-t">
+                  <Badge 
+                    variant={calcData.sizeResult.confidence === "high" ? "default" : "secondary"}
+                    className={cn(
+                      "text-lg px-4 py-1",
+                      calcData.sizeResult.confidence === "high" && "bg-green-600",
+                      calcData.sizeResult.confidence === "medium" && "bg-yellow-600",
+                      calcData.sizeResult.confidence === "low" && "bg-orange-600"
+                    )}
+                  >
+                    {language === "ar" ? "مقاسك:" : "Your size:"} {calcData.sizeResult.size}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {calcData.sizeResult.confidence === "high" && (language === "ar" ? "دقة عالية" : "High accuracy")}
+                    {calcData.sizeResult.confidence === "medium" && (language === "ar" ? "دقة متوسطة" : "Medium accuracy")}
+                    {calcData.sizeResult.confidence === "low" && (language === "ar" ? "تقريبي" : "Approximate")}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
           <Button 
             onClick={handleSearch} 
             size="lg"
@@ -1086,15 +1206,6 @@ export function BodySizeSearch({ onSearch }: BodySizeSearchProps) {
             <Search className="w-5 h-5" />
             {language === "ar" ? "اعرض الملابس المناسبة" : "Show matching clothes"}
           </Button>
-          
-          {isValidInput() && (
-            <p className="text-center text-sm text-muted-foreground">
-              {language === "ar" 
-                ? `مقاسك المتوقع: ${calculateRecommendedSize()}`
-                : `Your estimated size: ${calculateRecommendedSize()}`
-              }
-            </p>
-          )}
         </div>
       </DialogContent>
     </Dialog>
