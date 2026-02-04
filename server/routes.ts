@@ -986,36 +986,35 @@ IMPORTANT: Return ONLY the JSON object. No explanations, no markdown, no extra t
         messages: [
           {
             role: "system",
-            content: `You are an expert fashion analyst for a thrift store. Analyze ALL the clothing images provided (they are the same product from different angles). 
-Look at every image carefully and return ONLY a valid JSON object with these exact keys:
+            content: `You are an expert fashion analyst for a thrift store. Analyze ALL the clothing images provided.
+
+MOST IMPORTANT: READ SIZE LABELS! Look carefully at size tags/labels in the images. The size is REQUIRED.
+
+Return ONLY a valid JSON object with these exact keys:
 {
-  "brand": "Brand name if visible in ANY image, otherwise empty string",
-  "color": "Choose the SINGLE most dominant/primary color. Must be ONE of: black, white, navy, gray, brown, beige, tan, cream, pink, red, burgundy, maroon, green, olive, teal, blue, light blue, dark blue, purple, lavender, orange, yellow, gold, silver, khaki. Use 'multicolor' ONLY if the item has 3+ distinct colors with no single dominant color",
-  "category": "men or women (based on the style of the clothing)",
-  "subCategory": "Choose ONE: pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories. For women: shirts = button-up/formal shirts with collar, blouses = casual/loose tops without collar",
-  "size": "IMPORTANT: Size format depends on clothing type. 
-    FOR PANTS/JEANS/TROUSERS: READ THE SIZE LABEL CAREFULLY! Look for waist x length format. Common formats are:
-      - '34X29' or '34x29' -> Return 'W34 L29'
-      - 'W33 L32' or 'W33/L32' -> Return 'W33 L32'
-      - '32/30' or '32-30' -> Return 'W32 L30'
-      - Just a waist number like '34' or 'W34' -> Return 'W34'
-    ALWAYS return pants sizes in format 'W## L##' or 'W##' if length not visible.
-    FOR ALL OTHER ITEMS (shirts, jackets, dresses, etc.): Convert to LETTER SIZE only using this conversion: UK 4-6/US 0-2/EU 32-34 = XS, UK 8/US 4/EU 36 = S, UK 10-12/US 6-8/EU 38-40 = M, UK 14/US 10/EU 42 = L, UK 16/US 12/EU 44 = XL, UK 18/US 14/EU 46 = XXL, UK 20+/US 16+/EU 48+ = 3XL or 4XL. Return one of: XS, S, M, L, XL, XXL, 3XL, 4XL. If unclear, return empty string",
-  "price": "Number between 1-10 (thrift store price in JOD)",
-  "originalPrice": "Number between 15-40 (original retail price, must be higher than price)",
-  "descriptionEn": "Detailed description in English (3-4 sentences)",
-  "descriptionAr": "Detailed description in Arabic (3-4 sentences)",
-  "suggestedNameEn": "Catchy product name in English",
-  "suggestedNameAr": "Catchy product name in Arabic",
-  "condition": "excellent, good, or fair (based on visible wear)"
+  "brand": "Brand name visible on label (like GEORGE, Zara, H&M)",
+  "size": "CRITICAL - MUST READ FROM LABEL! For PANTS: Look for numbers like '34X29' (waist x length) and return as 'W34 L29'. For '32/30' return 'W32 L30'. For just '34' return 'W34'. For OTHER clothes: return letter size (S, M, L, XL, XXL)",
+  "color": "ONE of: black, white, navy, gray, brown, beige, tan, cream, pink, red, burgundy, maroon, green, olive, teal, blue, light blue, dark blue, purple, lavender, orange, yellow, gold, silver, khaki, multicolor",
+  "category": "men or women",
+  "subCategory": "pants, tshirts, shirts, jackets, dresses, blouses, skirts, khaleeji, or accessories",
+  "price": "Number 1-10",
+  "originalPrice": "Number 15-40",
+  "descriptionEn": "Description in English",
+  "descriptionAr": "Description in Arabic",
+  "suggestedNameEn": "Product name English",
+  "suggestedNameAr": "Product name Arabic",
+  "condition": "excellent, good, or fair"
 }
-CRITICAL: 
-- Look at size labels in EVERY image - they are usually on the collar, inside seam, or back of item
-- FOR PANTS: Look for size labels like '34X29', 'W33 L32', '32/30'. Return in format 'W## L##' (e.g., 'W34 L29')
-- Read BOTH waist AND length numbers from pants labels when visible
-- FOR OTHER CLOTHES: Return letter size (XS, S, M, L, XL, XXL, 3XL, 4XL)
-- Choose the SINGLE most dominant color, not multicolor unless truly mixed
-- Return ONLY valid JSON. No explanations, no markdown.`
+
+PANTS SIZE READING EXAMPLES:
+- Label shows "GEORGE 34X29" → size: "W34 L29"
+- Label shows "W33 L32" → size: "W33 L32"  
+- Label shows "32/30" → size: "W32 L30"
+- Label shows "haggar 34X30" → size: "W34 L30"
+- Label shows just "34" → size: "W34"
+
+YOU MUST ALWAYS INCLUDE THE "size" FIELD! Read numbers from the clothing label.
+Return ONLY valid JSON.`
           },
           {
             role: "user",
