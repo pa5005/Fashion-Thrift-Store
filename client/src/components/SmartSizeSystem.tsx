@@ -618,7 +618,8 @@ export function AdminSizeInput({
     { label: "4XL", value: "4XL" },
   ];
   
-  const numberSizes = ["28", "30", "32", "34", "36", "38", "40", "42", "44"];
+  // Pants sizes with W prefix for waist
+  const pantsSizes = ["W28", "W30", "W32", "W34", "W36", "W38", "W40", "W42", "W44"];
   const shoeSizes = ["EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44", "EU 45", "EU 46"];
   
   return (
@@ -644,8 +645,11 @@ export function AdminSizeInput({
             </Button>
           ))}
         </div>
+        <p className="text-xs text-muted-foreground mt-2">
+          {language === "ar" ? "مقاسات البناطيل:" : "Pants sizes:"}
+        </p>
         <div className="flex flex-wrap gap-1">
-          {numberSizes.map(s => (
+          {pantsSizes.map(s => (
             <Button
               key={s}
               type="button"
