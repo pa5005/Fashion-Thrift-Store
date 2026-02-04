@@ -46,8 +46,13 @@ const sizeTypes = [
 // Letter sizes only (AI converts numeric sizes to letters)
 const standardSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
 
-// Combined sizes for filtering and display (letter sizes only)
-const sizes = [...standardSizes];
+// Pants sizes (waist measurements with optional length)
+const pantsSizes = [
+  "W28", "W29", "W30", "W31", "W32", "W33", "W34", "W36", "W38", "W40", "W42", "W44"
+];
+
+// Combined sizes for filtering and display
+const sizes = [...standardSizes, ...pantsSizes];
 const conditions = ["excellent", "good", "fair"] as const;
 const colors = [
   { value: "#000000", labelAr: "أسود", labelEn: "Black" },
@@ -253,7 +258,10 @@ function ProductForm({
       
       // Apply size if detected from image labels
       if (analysis.size && typeof analysis.size === "string" && analysis.size.trim() !== "") {
-        updates.size = analysis.size.trim();
+        const detectedSize = analysis.size.trim();
+        updates.size = detectedSize;
+        // Also add to availableSizes array
+        updates.availableSizes = JSON.stringify([detectedSize]);
         fieldsApplied++;
       }
       
@@ -675,9 +683,12 @@ function ProductForm({
           {language === "ar" ? "اضغط لتحديد الأحجام المتوفرة لهذا المنتج" : "Click to select available sizes for this product"}
         </p>
         
-        {/* Quick size selection - same as AdminSizeInput */}
+        {/* Quick size selection - show pants or standard sizes based on subCategory */}
         {(() => {
           const selectedSizes: string[] = data.availableSizes ? JSON.parse(data.availableSizes) : [];
+          const isPants = data.subCategory === "pants";
+          const sizesToShow = isPants ? pantsSizes : standardSizes;
+          
           const toggleSize = (size: string) => {
             const newSizes = selectedSizes.includes(size) 
               ? selectedSizes.filter(s => s !== size)
@@ -686,20 +697,52 @@ function ProductForm({
           };
           
           return (
-            <div className="flex flex-wrap gap-1">
-              {standardSizes.map(size => (
-                <Button
-                  key={size}
-                  type="button"
-                  variant={selectedSizes.includes(size) ? "default" : "outline"}
-                  size="sm"
-                  className="h-7 px-2 text-xs"
-                  onClick={() => toggleSize(size)}
-                  data-testid={`button-size-${size}`}
-                >
-                  {size}
-                </Button>
-              ))}
+            <div className="space-y-2">
+              {isPants && (
+                <p className="text-xs text-muted-foreground">
+                  {language === "ar" ? "مقاسات البناطيل (الخصر)" : "Pants sizes (waist)"}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-1">
+                {sizesToShow.map(size => (
+                  <Button
+                    key={size}
+                    type="button"
+                    variant={selectedSizes.includes(size) ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => toggleSize(size)}
+                    data-testid={`button-size-${size}`}
+                  >
+                    {size}
+                  </Button>
+                ))}
+              </div>
+              {/* Custom size input for pants with length */}
+              {isPants && (
+                <div className="flex gap-2 items-center mt-2">
+                  <Input
+                    type="text"
+                    placeholder={language === "ar" ? "مثل: W34 L32" : "e.g., W34 L32"}
+                    className="h-8 w-32 text-sm"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const input = e.currentTarget;
+                        const value = input.value.trim().toUpperCase();
+                        if (value && !selectedSizes.includes(value)) {
+                          toggleSize(value);
+                          input.value = "";
+                        }
+                      }
+                    }}
+                    data-testid="input-custom-pants-size"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {language === "ar" ? "اضغط Enter لإضافة" : "Press Enter to add"}
+                  </span>
+                </div>
+              )}
             </div>
           );
         })()}
